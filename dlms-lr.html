@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pemutar L/R Crossover EQ Delay</title>
+<meta name="claude:search" content="Pemutar audio di browser yang memisahkan channel kiri dan kanan. Setiap channel punya crossover high-pass dan low-pass, equalizer 5 band, dan delay sendiri, dan efeknya berubah langsung saat slider digeser. Mirip panel digital loudspeaker management system (DLMS).">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#eef0f3; --panel:#ffffff; --ink:#1b2230; --mute:#5d6676; --line:#d3d8e0;
+  --l:#b8741a; --r:#0c7f93; --track:#c9ced8;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#141922; --panel:#1d2430; --ink:#e8ecf3; --mute:#9aa4b5; --line:#2e3746;
+    --l:#f0b24a; --r:#4ac3d6; --track:#3a4456;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141922; --panel:#1d2430; --ink:#e8ecf3; --mute:#9aa4b5; --line:#2e3746;
+  --l:#f0b24a; --r:#4ac3d6; --track:#3a4456;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Trebuchet MS","Segoe UI",Roboto,sans-serif;line-height:1.4}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:4px 0 12px}
+.top{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+.top input[type=file]{width:100%;margin-bottom:10px;color:var(--ink)}
+audio{width:100%}
+.hint{color:var(--mute);font-size:.85rem;margin:8px 0 0}
+.chs{display:flex;flex-wrap:wrap;margin:0 -7px}
+.ch{flex:1 1 320px;margin:7px;background:var(--panel);border:1px solid var(--line);
+  border-top:5px solid var(--c);border-radius:10px;padding:12px 14px}
+.ch.L{--c:var(--l)} .ch.R{--c:var(--r)}
+.ch h2{margin:0 0 6px;font-size:1.05rem;color:var(--c)}
+.ch h3{margin:14px 0 2px;font-size:.9rem;color:var(--mute);font-weight:600}
+.row{display:flex;justify-content:space-between;font-size:.88rem;margin-top:8px}
+.row b{font-weight:600}
+.row output{font-variant-numeric:tabular-nums;color:var(--c)}
+input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--c);background:transparent}
+.btns{margin-top:12px;display:flex;flex-wrap:wrap}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  padding:9px 14px;border-radius:8px;margin:0 8px 8px 0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pemutar L/R: crossover, equalizer, delay</h1>
+  <div class="top">
+    <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a">
+    <audio id="player" controls></audio>
+    <p class="hint">Pilih file mp3 atau wav, tekan play, lalu geser slider. Efek langsung terdengar. Pakai headphone untuk membedakan kiri dan kanan.</p>
+  </div>
+  <div class="chs" id="chs"></div>
+  <div class="btns">
+    <button id="reset">Reset semua</button>
+    <button id="demo">L bass, R treble (contoh)</button>
+  </div>
+</div>
+<script>
+(function(){
+  var EQF=[60,250,1000,4000,12000];
+  var AC=window.AudioContext||window.webkitAudioContext;
+  var ctx=null, chains={}, built=false;
+
+  function hz(v){return 20*Math.pow(1000,v);}
+  function fmtHz(f){return f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f)+' Hz';}
+
+  var UI={};
+  function slider(parent,id,label,min,max,val,step,fmt,onchg){
+    var row=document.createElement('div');row.className='row';
+    var b=document.createElement('b');b.textContent=label;
+    var o=document.createElement('output');
+    row.appendChild(b);row.appendChild(o);
+    var s=document.createElement('input');
+    s.type='range';s.min=min;s.max=max;s.step=step;s.value=val;
+    s.setAttribute('aria-label',label);
+    function upd(){o.textContent=fmt(parseFloat(s.value));onchg(parseFloat(s.value));}
+    s.addEventListener('input',upd);
+    parent.appendChild(row);parent.appendChild(s);
+    UI[id]={el:s,def:val,upd:upd};
+    o.textContent=fmt(val);
+  }
+  function head(p,t){var h=document.createElement('h3');h.textContent=t;p.appendChild(h);}
+
+  function buildPanels(){
+    var host=document.getElementById('chs');
+    ['L','R'].forEach(function(name){
+      var d=document.createElement('div');d.className='ch '+name;
+      var h=document.createElement('h2');h.textContent='Channel '+(name==='L'?'kiri (L)':'kanan (R)');
+      d.appendChild(h);
+      var c=chains[name]={};
+      head(d,'Crossover');
+      slider(d,name+'hp','High-pass',0,1,0,0.001,function(v){return fmtHz(hz(v));},function(v){
+        if(c.hp)c.hp.forEach(function(n){n.frequency.value=hz(v);});});
+      slider(d,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
+        if(c.lp)c.lp.forEach(function(n){n.frequency.value=hz(v);});});
+      head(d,'Equalizer');
+      EQF.forEach(function(f,i){
+        slider(d,name+'eq'+i,fmtHz(f),-12,12,0,0.5,function(v){return (v>0?'+':'')+v.toFixed(1)+' dB';},function(v){
+          if(c.eq)c.eq[i].gain.value=v;});
+      });
+      head(d,'Delay');
+      slider(d,name+'dl','Delay',0,50,0,0.1,function(v){return v.toFixed(1)+' ms';},function(v){
+        if(c.dl)c.dl.delayTime.value=v/1000;});
+      host.appendChild(d);
+    });
+  }
+
+  function biq(type,f,q,g){
+    var n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;
+    if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
+  }
+
+  function buildGraph(){
+    if(built)return;
+    ctx=new AC();
+    var el=document.getElementById('player');
+    var src=ctx.createMediaElementSource(el);
+    var split=ctx.createChannelSplitter(2);
+    var merge=ctx.createChannelMerger(2);
+    src.connect(split);
+    merge.connect(ctx.destination);
+    ['L','R'].forEach(function(name,idx){
+      var c=chains[name];
+      var hp1=biq('highpass',20,0.7071),hp2=biq('highpass',20,0.7071);
+      var lp1=biq('lowpass',20000,0.7071),lp2=biq('lowpass',20000,0.7071);
+      c.hp=[hp1,hp2];c.lp=[lp1,lp2];
+      c.eq=EQF.map(function(f){return biq('peaking',f,1.0,0);});
+      c.dl=ctx.createDelay(0.1);
+      var chain=[hp1,hp2,lp1,lp2].concat(c.eq).concat([c.dl]);
+      split.connect(chain[0],idx);
+      for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
+      chain[chain.length-1].connect(merge,0,idx);
+    });
+    built=true;
+    for(var k in UI)UI[k].upd();
+  }
+
+  buildPanels();
+
+  var player=document.getElementById('player');
+  document.getElementById('file').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    player.src=URL.createObjectURL(f);
+  });
+  player.addEventListener('play',function(){
+    buildGraph();
+    if(ctx&&ctx.state==='suspended')ctx.resume();
+  });
+
+  function setv(id,v){UI[id].el.value=v;UI[id].upd();}
+  document.getElementById('reset').addEventListener('click',function(){
+    for(var k in UI)setv(k,UI[k].def);
+  });
+  document.getElementById('demo').addEventListener('click',function(){
+    function inv(f){return Math.log(f/20)/Math.log(1000);}
+    setv('Llp',inv(200));setv('Lhp',0);
+    setv('Rhp',inv(2000));setv('Rlp',1);
+  });
+})();
+</script>
+</body>
+</html>
