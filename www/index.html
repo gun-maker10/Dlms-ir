@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pemutar L/R Crossover EQ Delay</title>
-<meta name="claude:search" content="Pemutar audio di browser yang memisahkan channel kiri dan kanan. Setiap channel punya crossover high-pass dan low-pass, equalizer 5 band, dan delay sendiri, dan efeknya berubah langsung saat slider digeser. Mirip panel digital loudspeaker management system (DLMS).">
+<meta name="claude:search" content="Pemutar audio di browser yang memisahkan channel kiri dan kanan. Setiap channel punya crossover high-pass dan low-pass, equalizer 5 band, dan delay sendiri, dan efeknya berubah langsung saat slider digeser. Bisa memilih banyak lagu sekaligus dan memutarnya sebagai daftar putar. Mirip panel digital loudspeaker management system (DLMS).">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
@@ -47,15 +47,21 @@ input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--c);backgrou
 button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);
   padding:9px 14px;border-radius:8px;margin:0 8px 8px 0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+.list{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow-y:auto}
+.list li{margin:0}
+.list button{display:block;width:100%;text-align:left;margin:0 0 4px;padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button.on{border-color:var(--r);color:var(--r);font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Pemutar L/R: crossover, equalizer, delay</h1>
   <div class="top">
-    <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a">
+    <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
     <audio id="player" controls></audio>
-    <p class="hint">Pilih file mp3 atau wav, tekan play, lalu geser slider. Efek langsung terdengar. Pakai headphone untuk membedakan kiri dan kanan.</p>
+    <div class="btns"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button></div>
+    <ul class="list" id="list"></ul>
+    <p class="hint">Pilih satu atau banyak file mp3 atau wav sekaligus. Lagu pertama langsung diputar, sisanya masuk daftar dan diputar berurutan. Geser slider untuk mengubah efek. Pakai headphone untuk membedakan kiri dan kanan.</p>
   </div>
   <div class="chs" id="chs"></div>
   <div class="btns">
@@ -146,10 +152,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offs
   buildPanels();
 
   var player=document.getElementById('player');
+  var tracks=[],cur=-1,listEl=document.getElementById('list');
+  function render(){
+    listEl.innerHTML='';
+    tracks.forEach(function(t,i){
+      var li=document.createElement('li');
+      var b=document.createElement('button');
+      b.type='button';b.textContent=t.name;
+      if(i===cur)b.className='on';
+      b.addEventListener('click',function(){playAt(i);});
+      li.appendChild(b);listEl.appendChild(li);
+    });
+  }
+  function playAt(i){
+    if(i<0||i>=tracks.length)return;
+    cur=i;player.src=tracks[i].url;
+    var p=player.play();if(p&&p.catch)p.catch(function(){});
+    render();
+  }
   document.getElementById('file').addEventListener('change',function(e){
-    var f=e.target.files&&e.target.files[0];if(!f)return;
-    player.src=URL.createObjectURL(f);
+    var fs=e.target.files;if(!fs||!fs.length)return;
+    var first=tracks.length;
+    for(var i=0;i<fs.length;i++){
+      tracks.push({name:fs[i].name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(fs[i])});
+    }
+    render();
+    if(cur<0)playAt(first);
   });
+  player.addEventListener('ended',function(){playAt(cur+1);});
+  document.getElementById('prev').addEventListener('click',function(){playAt(cur-1);});
+  document.getElementById('next').addEventListener('click',function(){playAt(cur+1);});
   player.addEventListener('play',function(){
     buildGraph();
     if(ctx&&ctx.state==='suspended')ctx.resume();
