@@ -2,86 +2,157 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Pemutar L/R Crossover EQ Delay</title>
-<meta name="claude:search" content="Pemutar audio di browser yang memisahkan channel kiri dan kanan. Setiap channel punya crossover high-pass dan low-pass, equalizer 5 band, dan delay sendiri, dan efeknya berubah langsung saat slider digeser. Bisa memilih banyak lagu sekaligus dan memutarnya sebagai daftar putar. Mirip panel digital loudspeaker management system (DLMS).">
+<title>Khaya Dlms Audio</title>
+<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS). Channel kiri dan kanan punya crossover, equalizer 10 band berupa fader vertikal berjajar, dan delay sendiri, lengkap dengan grafik kurva respons frekuensi. Bisa memilih banyak lagu sebagai daftar putar, dan efek berubah langsung saat digeser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
-  --bg:#eef0f3; --panel:#ffffff; --ink:#1b2230; --mute:#5d6676; --line:#d3d8e0;
-  --l:#b8741a; --r:#0c7f93; --track:#c9ced8;
+  --bg:#e8ebf0;--panel:#ffffff;--panel2:#f0f2f6;--ink:#182030;--mute:#586376;--line:#d4d9e2;
+  --l:#b86a00;--r:#00857a;--track:#cbd1db;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#141922; --panel:#1d2430; --ink:#e8ecf3; --mute:#9aa4b5; --line:#2e3746;
-    --l:#f0b24a; --r:#4ac3d6; --track:#3a4456;
+    --bg:#0f1218;--panel:#181d26;--panel2:#212836;--ink:#e8ecf4;--mute:#8d98ab;--line:#2a3242;
+    --l:#ffb347;--r:#3dd6c8;--track:#333c4d;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#141922; --panel:#1d2430; --ink:#e8ecf3; --mute:#9aa4b5; --line:#2e3746;
-  --l:#f0b24a; --r:#4ac3d6; --track:#3a4456;
+  --bg:#0f1218;--panel:#181d26;--panel2:#212836;--ink:#e8ecf4;--mute:#8d98ab;--line:#2a3242;
+  --l:#ffb347;--r:#3dd6c8;--track:#333c4d;
 }
-*{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Trebuchet MS","Segoe UI",Roboto,sans-serif;line-height:1.4}
-.wrap{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:1.25rem;margin:4px 0 12px}
-.top{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
-.top input[type=file]{width:100%;margin-bottom:10px;color:var(--ink)}
+  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.35}
+.wrap{max-width:960px;margin:0 auto;padding:14px}
+h1{font-size:1.3rem;margin:2px 0 12px;font-weight:700;letter-spacing:.2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.player{margin-bottom:14px}
+.player input[type=file]{width:100%;margin-bottom:10px;color:var(--ink)}
 audio{width:100%}
+.bar{display:flex;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  padding:10px 16px;border-radius:999px;margin:0 8px 8px 0;cursor:pointer}
+button:active{transform:scale(.97)}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+.list{list-style:none;margin:6px 0 0;padding:0;max-height:200px;overflow-y:auto}
+.list button{display:block;width:100%;text-align:left;border-radius:10px;margin:0 0 4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button.on{border-color:var(--r);color:var(--r);font-weight:600}
 .hint{color:var(--mute);font-size:.85rem;margin:8px 0 0}
 .chs{display:flex;flex-wrap:wrap;margin:0 -7px}
-.ch{flex:1 1 320px;margin:7px;background:var(--panel);border:1px solid var(--line);
-  border-top:5px solid var(--c);border-radius:10px;padding:12px 14px}
-.ch.L{--c:var(--l)} .ch.R{--c:var(--r)}
-.ch h2{margin:0 0 6px;font-size:1.05rem;color:var(--c)}
-.ch h3{margin:14px 0 2px;font-size:.9rem;color:var(--mute);font-weight:600}
-.row{display:flex;justify-content:space-between;font-size:.88rem;margin-top:8px}
-.row b{font-weight:600}
-.row output{font-variant-numeric:tabular-nums;color:var(--c)}
-input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--c);background:transparent}
-.btns{margin-top:12px;display:flex;flex-wrap:wrap}
-button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  padding:9px 14px;border-radius:8px;margin:0 8px 8px 0;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offset:2px}
-.list{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow-y:auto}
-.list li{margin:0}
-.list button{display:block;width:100%;text-align:left;margin:0 0 4px;padding:10px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list button.on{border-color:var(--r);color:var(--r);font-weight:600}
+.ch{flex:1 1 340px;margin:7px;--c:var(--l)}
+.ch.R{--c:var(--r)}
+.ch header{display:flex;align-items:center;margin-bottom:10px}
+.badge{width:40px;height:40px;border-radius:12px;background:var(--c);color:var(--panel);
+  font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center;margin-right:12px}
+.ch h2{margin:0;font-size:1.05rem}
+.ch h2 small{display:block;color:var(--mute);font-weight:400;font-size:.8rem}
+canvas.curve{width:100%;height:96px;display:block;background:var(--panel2);border-radius:12px;margin-bottom:6px}
+.grp{background:var(--panel2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.grp h3{margin:0 0 4px;font-size:.9rem;color:var(--mute);font-weight:600}
+.row{display:flex;justify-content:space-between;font-size:.88rem;margin-top:6px}
+.row output{color:var(--c);font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+  background:var(--c);border:4px solid var(--panel2);margin-top:-9px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c);border:4px solid var(--panel2)}
+.faders{display:flex;justify-content:space-between}
+.fd{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.fd output{font-size:.62rem;color:var(--c);font-weight:600;font-variant-numeric:tabular-nums;height:18px}
+.ftrack{position:relative;width:100%;max-width:44px;height:160px;margin:4px 0;touch-action:none;cursor:pointer;border-radius:10px}
+.ftrack:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--track);border-radius:3px}
+.fmid{position:absolute;left:6px;right:6px;top:50%;height:2px;margin-top:-1px;background:var(--mute);opacity:.6}
+.ffill{position:absolute;left:50%;width:6px;margin-left:-3px;background:var(--c);border-radius:3px}
+.fthumb{position:absolute;left:1px;right:1px;height:22px;border-radius:7px;
+  background:var(--c);border:3px solid var(--panel2)}
+.flab{font-size:.66rem;color:var(--mute)}
+.btns{margin-top:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Pemutar L/R: crossover, equalizer, delay</h1>
-  <div class="top">
+  <h1>Khaya Dlms Audio</h1>
+  <div class="card player">
     <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
     <audio id="player" controls></audio>
-    <div class="btns"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button></div>
+    <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button></div>
     <ul class="list" id="list"></ul>
-    <p class="hint">Pilih satu atau banyak file mp3 atau wav sekaligus. Lagu pertama langsung diputar, sisanya masuk daftar dan diputar berurutan. Geser slider untuk mengubah efek. Pakai headphone untuk membedakan kiri dan kanan.</p>
+    <p class="hint">Pilih satu atau banyak file mp3 atau wav. Lagu pertama langsung diputar. Seret fader atau slider untuk mengubah efek, ketuk dua kali fader untuk mengembalikan ke 0 dB. Pakai headphone untuk membedakan kiri dan kanan.</p>
   </div>
   <div class="chs" id="chs"></div>
   <div class="btns">
-    <button id="reset">Reset semua</button>
-    <button id="demo">L bass, R treble (contoh)</button>
+    <button id="reset" type="button">Reset semua</button>
+    <button id="demo" type="button">Contoh: L bass, R treble</button>
   </div>
 </div>
 <script>
 (function(){
-  var EQF=[60,250,1000,4000,12000];
+  var EQF=[31,62,125,250,500,1000,2000,4000,8000,16000];
   var AC=window.AudioContext||window.webkitAudioContext;
-  var ctx=null, chains={}, built=false;
+  var ctx=new AC();
+  var player=document.getElementById('player');
+  var src=ctx.createMediaElementSource(player);
+  var split=ctx.createChannelSplitter(2);
+  var merge=ctx.createChannelMerger(2);
+  src.connect(split);merge.connect(ctx.destination);
 
+  var chains={},UI={},canv={},pending={};
   function hz(v){return 20*Math.pow(1000,v);}
   function fmtHz(f){return f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f)+' Hz';}
+  function fmtDb(v){return (v>0?'+':'')+(Math.round(v*10)/10);}
+  function biq(type,f,q,g){
+    var n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;
+    if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
+  }
 
-  var UI={};
-  function slider(parent,id,label,min,max,val,step,fmt,onchg){
+  /* ---- grafik kurva respons ---- */
+  var NF=140,freqs=new Float32Array(NF),mag=new Float32Array(NF),ph=new Float32Array(NF);
+  for(var i=0;i<NF;i++)freqs[i]=20*Math.pow(1000,i/(NF-1));
+  function draw(name){
+    pending[name]=false;
+    var c=chains[name],cv=canv[name];
+    var dpr=window.devicePixelRatio||1;
+    var W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+    cv.width=W*dpr;cv.height=H*dpr;
+    var g=cv.getContext('2d');g.scale(dpr,dpr);
+    var cs=getComputedStyle(cv.parentNode);
+    var col=cs.getPropertyValue('--c').trim()||'#888';
+    var mute=getComputedStyle(document.body).getPropertyValue('--mute').trim()||'#888';
+    var tot=new Float32Array(NF);
+    c.all.forEach(function(n){
+      n.getFrequencyResponse(freqs,mag,ph);
+      for(var i=0;i<NF;i++)tot[i]+=20*Math.log(mag[i]||1e-6)/Math.LN10;
+    });
+    var DMIN=-30,DMAX=15;
+    function X(i){return i/(NF-1)*W;}
+    function Y(d){d=Math.max(DMIN,Math.min(DMAX,d));return H-(d-DMIN)/(DMAX-DMIN)*H;}
+    g.globalAlpha=.35;g.strokeStyle=mute;g.lineWidth=1;g.beginPath();
+    g.moveTo(0,Y(0));g.lineTo(W,Y(0));
+    [100,1000,10000].forEach(function(f){
+      var x=Math.log(f/20)/Math.log(1000)*W;g.moveTo(x,0);g.lineTo(x,H);});
+    g.stroke();g.globalAlpha=1;
+    g.beginPath();g.moveTo(0,H);
+    for(var j=0;j<NF;j++)g.lineTo(X(j),Y(tot[j]));
+    g.lineTo(W,H);g.closePath();g.globalAlpha=.18;g.fillStyle=col;g.fill();g.globalAlpha=1;
+    g.beginPath();
+    for(var k=0;k<NF;k++){k?g.lineTo(X(k),Y(tot[k])):g.moveTo(X(k),Y(tot[k]));}
+    g.strokeStyle=col;g.lineWidth=2.5;g.stroke();
+  }
+  function redraw(name){
+    if(pending[name])return;pending[name]=true;
+    (window.requestAnimationFrame||setTimeout)(function(){draw(name);});
+  }
+
+  /* ---- kontrol ---- */
+  function hslider(parent,id,label,min,max,val,step,fmt,onchg){
     var row=document.createElement('div');row.className='row';
-    var b=document.createElement('b');b.textContent=label;
+    var b=document.createElement('span');b.textContent=label;
     var o=document.createElement('output');
     row.appendChild(b);row.appendChild(o);
     var s=document.createElement('input');
@@ -90,68 +161,98 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offs
     function upd(){o.textContent=fmt(parseFloat(s.value));onchg(parseFloat(s.value));}
     s.addEventListener('input',upd);
     parent.appendChild(row);parent.appendChild(s);
-    UI[id]={el:s,def:val,upd:upd};
+    UI[id]={reset:function(){s.value=val;upd();},apply:upd,set:function(x){s.value=x;upd();}};
     o.textContent=fmt(val);
   }
-  function head(p,t){var h=document.createElement('h3');h.textContent=t;p.appendChild(h);}
-
-  function buildPanels(){
-    var host=document.getElementById('chs');
-    ['L','R'].forEach(function(name){
-      var d=document.createElement('div');d.className='ch '+name;
-      var h=document.createElement('h2');h.textContent='Channel '+(name==='L'?'kiri (L)':'kanan (R)');
-      d.appendChild(h);
-      var c=chains[name]={};
-      head(d,'Crossover');
-      slider(d,name+'hp','High-pass',0,1,0,0.001,function(v){return fmtHz(hz(v));},function(v){
-        if(c.hp)c.hp.forEach(function(n){n.frequency.value=hz(v);});});
-      slider(d,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
-        if(c.lp)c.lp.forEach(function(n){n.frequency.value=hz(v);});});
-      head(d,'Equalizer');
-      EQF.forEach(function(f,i){
-        slider(d,name+'eq'+i,fmtHz(f),-12,12,0,0.5,function(v){return (v>0?'+':'')+v.toFixed(1)+' dB';},function(v){
-          if(c.eq)c.eq[i].gain.value=v;});
-      });
-      head(d,'Delay');
-      slider(d,name+'dl','Delay',0,50,0,0.1,function(v){return v.toFixed(1)+' ms';},function(v){
-        if(c.dl)c.dl.delayTime.value=v/1000;});
-      host.appendChild(d);
+  function fader(parent,id,label,min,max,val,fmt,onchg){
+    var w=document.createElement('div');w.className='fd';
+    var o=document.createElement('output');
+    var tr=document.createElement('div');tr.className='ftrack';tr.tabIndex=0;
+    tr.setAttribute('role','slider');tr.setAttribute('aria-label',label);
+    tr.setAttribute('aria-valuemin',min);tr.setAttribute('aria-valuemax',max);
+    var mid=document.createElement('div');mid.className='fmid';
+    var fill=document.createElement('div');fill.className='ffill';
+    var th=document.createElement('div');th.className='fthumb';
+    tr.appendChild(mid);tr.appendChild(fill);tr.appendChild(th);
+    var lab=document.createElement('div');lab.className='flab';lab.textContent=label;
+    w.appendChild(o);w.appendChild(tr);w.appendChild(lab);parent.appendChild(w);
+    var v=val,drag=false;
+    function set(x,fire){
+      x=Math.max(min,Math.min(max,Math.round(x*2)/2));v=x;
+      var p=(x-min)/(max-min);
+      th.style.bottom='calc('+(p*100)+'% - 11px)';
+      if(x>=0){fill.style.bottom='50%';fill.style.height=((p-.5)*100)+'%';}
+      else{fill.style.bottom=(p*100)+'%';fill.style.height=((.5-p)*100)+'%';}
+      o.textContent=fmt(x);tr.setAttribute('aria-valuenow',x);
+      if(fire)onchg(x);
+    }
+    function fromEv(e){
+      var r=tr.getBoundingClientRect();
+      set(min+(1-(e.clientY-r.top)/r.height)*(max-min),true);
+    }
+    tr.addEventListener('pointerdown',function(e){
+      drag=true;if(tr.setPointerCapture)tr.setPointerCapture(e.pointerId);
+      fromEv(e);e.preventDefault();});
+    tr.addEventListener('pointermove',function(e){if(drag)fromEv(e);});
+    tr.addEventListener('pointerup',function(){drag=false;});
+    tr.addEventListener('pointercancel',function(){drag=false;});
+    tr.addEventListener('dblclick',function(){set(val,true);});
+    tr.addEventListener('keydown',function(e){
+      var k=e.key;
+      if(k==='ArrowUp'||k==='ArrowRight'){set(v+.5,true);e.preventDefault();}
+      if(k==='ArrowDown'||k==='ArrowLeft'){set(v-.5,true);e.preventDefault();}
     });
+    UI[id]={reset:function(){set(val,true);},apply:function(){set(v,true);},set:function(x){set(x,true);}};
+    set(val,false);
+  }
+  function group(parent,title){
+    var g=document.createElement('div');g.className='grp';
+    var h=document.createElement('h3');h.textContent=title;g.appendChild(h);
+    parent.appendChild(g);return g;
   }
 
-  function biq(type,f,q,g){
-    var n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;
-    if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
-  }
+  /* ---- panel per channel ---- */
+  var host=document.getElementById('chs');
+  ['L','R'].forEach(function(name,idx){
+    var c=chains[name]={};
+    c.hp=[biq('highpass',20,0.7071),biq('highpass',20,0.7071)];
+    c.lp=[biq('lowpass',20000,0.7071),biq('lowpass',20000,0.7071)];
+    c.eq=EQF.map(function(f){return biq('peaking',f,1.41,0);});
+    c.dl=ctx.createDelay(0.1);
+    c.all=c.hp.concat(c.lp).concat(c.eq);
+    var chain=c.all.concat([c.dl]);
+    split.connect(chain[0],idx);
+    for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
+    chain[chain.length-1].connect(merge,0,idx);
 
-  function buildGraph(){
-    if(built)return;
-    ctx=new AC();
-    var el=document.getElementById('player');
-    var src=ctx.createMediaElementSource(el);
-    var split=ctx.createChannelSplitter(2);
-    var merge=ctx.createChannelMerger(2);
-    src.connect(split);
-    merge.connect(ctx.destination);
-    ['L','R'].forEach(function(name,idx){
-      var c=chains[name];
-      var hp1=biq('highpass',20,0.7071),hp2=biq('highpass',20,0.7071);
-      var lp1=biq('lowpass',20000,0.7071),lp2=biq('lowpass',20000,0.7071);
-      c.hp=[hp1,hp2];c.lp=[lp1,lp2];
-      c.eq=EQF.map(function(f){return biq('peaking',f,1.0,0);});
-      c.dl=ctx.createDelay(0.1);
-      var chain=[hp1,hp2,lp1,lp2].concat(c.eq).concat([c.dl]);
-      split.connect(chain[0],idx);
-      for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
-      chain[chain.length-1].connect(merge,0,idx);
+    var d=document.createElement('section');d.className='card ch '+name;
+    d.innerHTML='<header><div class="badge">'+name+'</div><h2>Channel '+(name==='L'?'kiri':'kanan')+'<small>Kurva respons gabungan</small></h2></header>';
+    var cv=document.createElement('canvas');cv.className='curve';d.appendChild(cv);canv[name]=cv;
+
+    var gx=group(d,'Crossover');
+    hslider(gx,name+'hp','High-pass',0,1,0,0.001,function(v){return fmtHz(hz(v));},function(v){
+      c.hp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
+    hslider(gx,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
+      c.lp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
+
+    var ge=group(d,'Equalizer 10 band (dB)');
+    var fr=document.createElement('div');fr.className='faders';ge.appendChild(fr);
+    EQF.forEach(function(f,i){
+      fader(fr,name+'eq'+i,f<1000?String(f):(f/1000)+'k',-12,12,0,fmtDb,function(v){
+        c.eq[i].gain.value=v;redraw(name);});
     });
-    built=true;
-    for(var k in UI)UI[k].upd();
-  }
 
-  buildPanels();
+    var gd=group(d,'Delay');
+    hslider(gd,name+'dl','Delay',0,50,0,0.1,function(v){return v.toFixed(1)+' ms';},function(v){
+      c.dl.delayTime.value=v/1000;});
 
-  var player=document.getElementById('player');
+    host.appendChild(d);
+  });
+  function redrawAll(){draw('L');draw('R');}
+  redrawAll();
+  window.addEventListener('resize',redrawAll);
+
+  /* ---- daftar putar ---- */
   var tracks=[],cur=-1,listEl=document.getElementById('list');
   function render(){
     listEl.innerHTML='';
@@ -167,6 +268,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offs
   function playAt(i){
     if(i<0||i>=tracks.length)return;
     cur=i;player.src=tracks[i].url;
+    if(ctx.state==='suspended')ctx.resume();
     var p=player.play();if(p&&p.catch)p.catch(function(){});
     render();
   }
@@ -179,22 +281,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offs
     render();
     if(cur<0)playAt(first);
   });
+  player.addEventListener('play',function(){if(ctx.state==='suspended')ctx.resume();});
   player.addEventListener('ended',function(){playAt(cur+1);});
   document.getElementById('prev').addEventListener('click',function(){playAt(cur-1);});
   document.getElementById('next').addEventListener('click',function(){playAt(cur+1);});
-  player.addEventListener('play',function(){
-    buildGraph();
-    if(ctx&&ctx.state==='suspended')ctx.resume();
-  });
 
-  function setv(id,v){UI[id].el.value=v;UI[id].upd();}
   document.getElementById('reset').addEventListener('click',function(){
-    for(var k in UI)setv(k,UI[k].def);
+    for(var k in UI)UI[k].reset();
   });
   document.getElementById('demo').addEventListener('click',function(){
     function inv(f){return Math.log(f/20)/Math.log(1000);}
-    setv('Llp',inv(200));setv('Lhp',0);
-    setv('Rhp',inv(2000));setv('Rlp',1);
+    UI.Lhp.set(0);UI.Llp.set(inv(200));
+    UI.Rhp.set(inv(2000));UI.Rlp.set(1);
   });
 })();
 </script>
