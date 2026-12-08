@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dlms Khaya Audio</title>
-<meta name="claude:search" content="Bisa memilih banyak lagu sebagai daftar putar, dan efek berubah langsung saat digeser.">
+<meta name="claude:search" content="DLMS Channel kiri dan kanan punya crossover band-pass (rentang frekuensi bawah dan atas), equalizer 10 band.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
@@ -81,6 +81,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .tab.L.on{background:var(--l)}
 .tab.R.on{background:var(--r)}
 .tab.M.on{background:var(--ink)}
+
+.band{margin-top:2px}
+.btrack{position:relative;height:46px;touch-action:none;cursor:pointer}
+.binner{position:absolute;left:16px;right:16px;top:0;bottom:0}
+.brail{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:var(--track)}
+.bfill{position:absolute;top:20px;height:6px;background:var(--c);border-radius:3px}
+.bth{position:absolute;top:9px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--c);border:4px solid var(--panel2)}
+.bin{display:flex;margin-top:4px}
+.bin label{flex:1;font-size:.8rem;color:var(--mute)}
+.bin label+label{margin-left:10px}
+.bin input,.bin select{display:block;width:100%;margin-top:3px;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.bset{display:flex;flex-wrap:wrap;margin-top:10px}
+.bset button{padding:7px 12px;font-size:.82rem;margin:0 6px 6px 0}
 </style>
 </head>
 <body>
@@ -111,17 +124,17 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   window.addEventListener('error',function(e){say('error JS: '+e.message);});
 
   var ctx=null,src=null,split,merge,master,lim,live=false,trying=false,safeOn=false;
-  var chains={L:{},R:{}},UI={},canv={},pending={};
-  function hz(v){return 20*Math.pow(1000,v);}
-  function fmtHz(f){return f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f)+' Hz';}
+  var chains={L:{},R:{}},UI={},BANDS={},canv={},pending={};
+  function fmtHz(f){return f>=1000?(Math.round(f/10)/100)+' kHz':Math.round(f)+' Hz';}
   function fmtDb(v){return (v>0?'+':'')+(Math.round(v*10)/10);}
   function biq(type,f,q,g){
     var n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;
     if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
   }
 
-  /* ---- rantai efek (dibuat ulang saat mesin audio siap) ---- */
+  /* ---- rantai efek ---- */
   function makeNodes(){
+    var nyq=ctx.sampleRate/2*0.98;
     split=ctx.createChannelSplitter(2);
     merge=ctx.createChannelMerger(2);
     master=ctx.createGain();
@@ -130,24 +143,25 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     lim.attack.value=0.003;lim.release.value=0.15;
     merge.connect(master);master.connect(lim);lim.connect(ctx.destination);
     ['L','R'].forEach(function(name,idx){
-      var c=chains[name];
-      c.hp=[biq('highpass',20,0.7071),biq('highpass',20,0.7071)];
-      c.lp=[biq('lowpass',20000,0.7071),biq('lowpass',20000,0.7071)];
-      c.bs=biq('lowshelf',100,null,0);
-      c.ts=biq('highshelf',8000,null,0);
+      var c=chains[name],i;
+      c.hp=[];c.lp=[];
+      for(i=0;i<4;i++){c.hp.push(biq('highpass',1,-3.0103));c.lp.push(biq('lowpass',nyq,-3.0103));}
+      c.bs=biq('lowshelf',120,null,0);
+      c.ts=biq('highshelf',6000,null,0);
       c.eq=EQF.map(function(f){return biq('peaking',f,1.41,0);});
       c.dl=ctx.createDelay(0.1);
       c.all=c.hp.concat(c.lp).concat([c.bs,c.ts]).concat(c.eq);
       var chain=c.all.concat([c.dl]);
       split.connect(chain[0],idx);
-      for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
+      for(i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
       chain[chain.length-1].connect(merge,0,idx);
     });
   }
 
   /* ---- grafik kurva respons ---- */
-  var NF=140,freqs=new Float32Array(NF),mag=new Float32Array(NF),ph=new Float32Array(NF);
-  for(var i=0;i<NF;i++)freqs[i]=20*Math.pow(1000,i/(NF-1));
+  var NF=160,freqs=new Float32Array(NF),mag=new Float32Array(NF),ph=new Float32Array(NF);
+  for(var q=0;q<NF;q++)freqs[q]=20*Math.pow(1000,q/(NF-1));
+  var FL=[20,50,100,200,500,1000,2000,5000,10000,20000];
   function draw(name){
     pending[name]=false;
     var c=chains[name],cv=canv[name];
@@ -163,18 +177,20 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       n.getFrequencyResponse(freqs,mag,ph);
       for(var i=0;i<NF;i++)tot[i]+=20*Math.log(mag[i]||1e-6)/Math.LN10;
     });
-    var DMIN=-30,DMAX=15;
+    var DMIN=-60,DMAX=24;
+    function FX(f){return Math.log(f/20)/Math.log(1000)*W;}
     function X(i){return i/(NF-1)*W;}
     function Y(d){d=Math.max(DMIN,Math.min(DMAX,d));return H-(d-DMIN)/(DMAX-DMIN)*H;}
-    var FL=[20,50,100,200,500,1000,2000,5000,10000,20000];
-    function FX(f){return Math.log(f/20)/Math.log(1000)*W;}
     g.globalAlpha=.22;g.strokeStyle=mute;g.lineWidth=1;g.beginPath();
     FL.forEach(function(f){var x=Math.round(FX(f))+.5;g.moveTo(x,0);g.lineTo(x,H);});
-    [12,0,-12,-24].forEach(function(d){var y=Math.round(Y(d))+.5;g.moveTo(0,y);g.lineTo(W,y);});
+    [12,0,-12,-24,-48].forEach(function(d){var y=Math.round(Y(d))+.5;g.moveTo(0,y);g.lineTo(W,y);});
     g.stroke();g.globalAlpha=1;
+    var lo=c.lo||20,hi=c.hi||20000;
+    var x1=lo>20.5?FX(lo):0,x2=hi<19999?FX(hi):W;
+    g.save();g.beginPath();g.rect(x1,0,Math.max(1,x2-x1),H);g.clip();
     g.beginPath();g.moveTo(0,H);
     for(var j=0;j<NF;j++)g.lineTo(X(j),Y(tot[j]));
-    g.lineTo(W,H);g.closePath();g.globalAlpha=.18;g.fillStyle=col;g.fill();g.globalAlpha=1;
+    g.lineTo(W,H);g.closePath();g.globalAlpha=.22;g.fillStyle=col;g.fill();g.restore();g.globalAlpha=1;
     g.beginPath();
     for(var k=0;k<NF;k++){k?g.lineTo(X(k),Y(tot[k])):g.moveTo(X(k),Y(tot[k]));}
     g.strokeStyle=col;g.lineWidth=2.5;g.stroke();
@@ -185,10 +201,22 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       g.fillText(t,Math.min(W-4,Math.max(3,FX(f))),H-4);
     });
     g.textAlign='left';
-    [[12,'+12 dB'],[0,'0 dB'],[-12,'-12 dB'],[-24,'-24 dB']].forEach(function(a){
-      g.fillText(a[1],3,a[0]===12?Y(a[0])+11:Y(a[0])-3);
+    [[0,'0 dB'],[-12,'-12 dB'],[-24,'-24 dB'],[-48,'-48 dB']].forEach(function(a){
+      g.fillText(a[1],3,Y(a[0])-3);
     });
-    g.globalAlpha=1;
+    g.globalAlpha=1;g.fillStyle=col;g.strokeStyle=col;g.font='bold 11px sans-serif';g.lineWidth=1.5;
+    if(g.setLineDash)g.setLineDash([4,3]);
+    function mark(f,isLo){
+      var x=Math.round(FX(f))+.5;
+      g.beginPath();g.moveTo(x,0);g.lineTo(x,H-16);g.stroke();
+      var t=fmtHz(f),left=isLo?x>W-70:x<W-70;
+      if(isLo){g.textAlign=x>60?'right':'left';g.fillText(t,x>60?x-4:x+4,12);}
+      else{g.textAlign=x<W-60?'left':'right';g.fillText(t,x<W-60?x+4:x-4,12);}
+    }
+    if(lo>20.5)mark(lo,true);
+    if(hi<19999)mark(hi,false);
+    if(g.setLineDash)g.setLineDash([]);
+    g.textAlign='left';
   }
   function redraw(name){
     if(pending[name])return;pending[name]=true;
@@ -256,6 +284,87 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     var h=document.createElement('h3');h.textContent=title;g.appendChild(h);
     parent.appendChild(g);return g;
   }
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;}
+
+  /* ---- crossover band-pass: satu pita dengan dua pegangan ---- */
+  function band(parent,name){
+    var c=chains[name],lo=20,hi=20000,slope=24,drag=null;
+    var wrap=el('div','band');
+    var track=el('div','btrack'),inner=el('div','binner');
+    var rail=el('div','brail'),fill=el('div','bfill'),t1=el('div','bth'),t2=el('div','bth');
+    t1.setAttribute('role','slider');t1.setAttribute('aria-label','Potong bawah');
+    t2.setAttribute('role','slider');t2.setAttribute('aria-label','Potong atas');
+    inner.appendChild(rail);inner.appendChild(fill);inner.appendChild(t1);inner.appendChild(t2);
+    track.appendChild(inner);wrap.appendChild(track);
+    var bin=el('div','bin');
+    var l1=el('label',null,'Potong bawah (Hz)'),l2=el('label',null,'Potong atas (Hz)'),l3=el('label',null,'Lereng');
+    var i1=el('input'),i2=el('input');
+    i1.type='number';i2.type='number';i1.setAttribute('inputmode','numeric');i2.setAttribute('inputmode','numeric');
+    i1.min=i2.min=20;i1.max=i2.max=20000;
+    var sel=el('select');
+    [12,24,48].forEach(function(s){var o=el('option',null,s+' dB/okt');o.value=s;if(s===24)o.selected=true;sel.appendChild(o);});
+    l1.appendChild(i1);l2.appendChild(i2);l3.appendChild(sel);
+    bin.appendChild(l1);bin.appendChild(l2);bin.appendChild(l3);wrap.appendChild(bin);
+    var bset=el('div','bset');
+    [['Sub 30-120',30,120],['Bass 50-250',50,250],['Mid 250-4k',250,4000],['Terbuka',20,20000]].forEach(function(p){
+      var b=el('button',null,p[0]);b.type='button';
+      b.addEventListener('click',function(){setRange(p[1],p[2]);});
+      bset.appendChild(b);
+    });
+    wrap.appendChild(bset);parent.appendChild(wrap);
+
+    function pos(f){return Math.log(f/20)/Math.log(1000);}
+    function frq(p){return 20*Math.pow(1000,Math.max(0,Math.min(1,p)));}
+    function snap(f){
+      return f<200?Math.round(f):f<1000?Math.round(f/5)*5:f<5000?Math.round(f/50)*50:Math.round(f/100)*100;
+    }
+    function render(){
+      t1.style.left=(pos(lo)*100)+'%';t2.style.left=(pos(hi)*100)+'%';
+      fill.style.left=(pos(lo)*100)+'%';fill.style.width=((pos(hi)-pos(lo))*100)+'%';
+      i1.value=Math.round(lo);i2.value=Math.round(hi);
+      t1.setAttribute('aria-valuenow',Math.round(lo));t2.setAttribute('aria-valuenow',Math.round(hi));
+    }
+    function push(){
+      if(c.hp){
+        var n=slope/12,nyq=ctx.sampleRate/2*0.98;
+        for(var i=0;i<4;i++){
+          c.hp[i].frequency.value=(i<n&&lo>20.5)?lo:1;
+          c.lp[i].frequency.value=(i<n&&hi<19999)?hi:nyq;
+        }
+      }
+      c.lo=lo;c.hi=hi;render();redraw(name);
+    }
+    function setRange(a,b,which){
+      a=Math.max(20,Math.min(20000,a));b=Math.max(20,Math.min(20000,b));
+      if(b<a*1.1){
+        if(which==='lo'){a=b/1.1;if(a<20){a=20;b=22;}}
+        else{b=a*1.1;if(b>20000){b=20000;a=b/1.1;}}
+      }
+      lo=a;hi=b;push();
+    }
+    function fromEv(e){
+      var r=inner.getBoundingClientRect();
+      var p=(e.clientX-r.left)/r.width,f=snap(frq(p));
+      if(!drag){drag=Math.abs(p-pos(lo))<=Math.abs(p-pos(hi))?'lo':'hi';}
+      if(drag==='lo')setRange(f,hi,'lo');else setRange(lo,f,'hi');
+    }
+    track.addEventListener('pointerdown',function(e){
+      drag=null;if(track.setPointerCapture)track.setPointerCapture(e.pointerId);
+      fromEv(e);e.preventDefault();});
+    track.addEventListener('pointermove',function(e){if(drag)fromEv(e);});
+    track.addEventListener('pointerup',function(){drag=null;});
+    track.addEventListener('pointercancel',function(){drag=null;});
+    i1.addEventListener('change',function(){setRange(parseFloat(i1.value)||20,hi,'lo');});
+    i2.addEventListener('change',function(){setRange(lo,parseFloat(i2.value)||20000,'hi');});
+    sel.addEventListener('change',function(){slope=parseInt(sel.value,10);push();});
+    UI[name+'band']={
+      reset:function(){slope=24;sel.value='24';setRange(20,20000);},
+      apply:push,
+      set:function(){}
+    };
+    BANDS[name]={setRange:function(a,b){setRange(a,b);}};
+    render();
+  }
 
   /* ---- mesin audio awal (hanya untuk grafik) ---- */
   var audioOk=!!AC;
@@ -270,22 +379,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       d.innerHTML='<header><div class="badge">'+name+'</div><h2>Channel '+(name==='L'?'kiri':'kanan')+'<small>Kurva respons gabungan, sumbu bawah dalam Hz</small></h2></header>';
       var cv=document.createElement('canvas');cv.className='curve';d.appendChild(cv);canv[name]=cv;
 
-      var gx=group(d,'Crossover');
-      hslider(gx,name+'hp','High-pass',0,1,0,0.001,function(v){return fmtHz(hz(v));},function(v){
-        if(c.hp)c.hp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
-      hslider(gx,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
-        if(c.lp)c.lp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
+      var gx=group(d,'Crossover band-pass (rentang yang diloloskan)');
+      band(gx,name);
 
       var gt=group(d,'Bass dan treble');
-      hslider(gt,name+'bs','Bass (100 Hz ke bawah)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+      hslider(gt,name+'bs','Bass (120 Hz ke bawah)',-18,18,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
         if(c.bs)c.bs.gain.value=v;redraw(name);});
-      hslider(gt,name+'ts','Treble (8 kHz ke atas)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+      hslider(gt,name+'ts','Treble (6 kHz ke atas)',-18,18,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
         if(c.ts)c.ts.gain.value=v;redraw(name);});
 
       var ge=group(d,'Equalizer 10 band (dB)');
       var fr=document.createElement('div');fr.className='faders';ge.appendChild(fr);
       EQF.forEach(function(f,i){
-        fader(fr,name+'eq'+i,f<1000?String(f):(f/1000)+'k',-12,12,0,fmtDb,function(v){
+        fader(fr,name+'eq'+i,f<1000?String(f):(f/1000)+'k',-18,18,0,fmtDb,function(v){
           if(c.eq)c.eq[i].gain.value=v;redraw(name);});
       });
 
@@ -336,12 +442,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     redrawAll();
     say('efek aktif');
   }
+  function newCtx(){
+    try{return new AC({latencyHint:'playback'});}catch(e){return new AC();}
+  }
   function goLive(){
     if(live){if(ctx&&ctx.state!=='running')ctx.resume();return;}
     if(trying||!AC)return;
     trying=true;
     var c2,done=false;
-    try{c2=new AC();}catch(e){trying=false;return;}
+    try{c2=newCtx();}catch(e){trying=false;return;}
     function check(){
       if(done)return;
       if(c2.state==='running'){
@@ -421,14 +530,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     for(var k in UI)UI[k].reset();
   });
   document.getElementById('demo').addEventListener('click',function(){
-    function inv(f){return Math.log(f/20)/Math.log(1000);}
-    UI.Lhp.set(0);UI.Llp.set(inv(200));
-    UI.Rhp.set(inv(2000));UI.Rlp.set(1);
+    BANDS.L.setRange(20,200);BANDS.R.setRange(2000,20000);
   });
   document.getElementById('loud').addEventListener('click',function(){
     ['L','R'].forEach(function(n){
-      UI[n+'bs'].set(4);UI[n+'ts'].set(5);
-      UI[n+'eq3'].set(-1.5);UI[n+'eq7'].set(2);UI[n+'eq8'].set(2);
+      UI[n+'bs'].set(6);UI[n+'ts'].set(6);
+      UI[n+'eq3'].set(-2);UI[n+'eq7'].set(3);UI[n+'eq8'].set(3);
     });
     UI.master.set(6);
   });
