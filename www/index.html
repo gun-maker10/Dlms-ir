@@ -96,34 +96,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 <script>
 (function(){
   var EQF=[31,62,125,250,500,1000,2000,4000,8000,16000];
-  window.addEventListener('error',function(e){
-    var s=document.getElementById('status');
-    if(s)s.textContent='Status: error JS: '+e.message;
-  });
   var AC=window.AudioContext||window.webkitAudioContext;
-  var ctx=new AC();
   var player=document.getElementById('player');
-  var src=ctx.createMediaElementSource(player);
-  var split=ctx.createChannelSplitter(2);
-  var merge=ctx.createChannelMerger(2);
-  var master=ctx.createGain();
-  var lim=ctx.createDynamicsCompressor();
-  lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;
-  lim.attack.value=0.003;lim.release.value=0.15;
-  src.connect(split);merge.connect(master);master.connect(lim);lim.connect(ctx.destination);
-
   var statusEl=document.getElementById('status');
   function say(t){statusEl.textContent='Status: '+t;}
-  function wake(){
-    if(ctx.state==='running')return;
-    var p=ctx.resume();
-    if(p&&p.then)p.then(function(){},function(){});
-  }
-  ['pointerdown','touchstart','touchend','click','keydown'].forEach(function(ev){
-    document.addEventListener(ev,wake,true);
-  });
+  window.addEventListener('error',function(e){say('error JS: '+e.message);});
 
-  var chains={},UI={},canv={},pending={};
+  var ctx=null,src=null,split,merge,master,lim,live=false,trying=false,safeOn=false;
+  var chains={L:{},R:{}},UI={},canv={},pending={};
   function hz(v){return 20*Math.pow(1000,v);}
   function fmtHz(f){return f>=1000?(f/1000).toFixed(1)+' kHz':Math.round(f)+' Hz';}
   function fmtDb(v){return (v>0?'+':'')+(Math.round(v*10)/10);}
@@ -132,18 +112,43 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
   }
 
+  /* ---- rantai efek (dibuat ulang saat mesin audio siap) ---- */
+  function makeNodes(){
+    split=ctx.createChannelSplitter(2);
+    merge=ctx.createChannelMerger(2);
+    master=ctx.createGain();
+    lim=ctx.createDynamicsCompressor();
+    lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;
+    lim.attack.value=0.003;lim.release.value=0.15;
+    merge.connect(master);master.connect(lim);lim.connect(ctx.destination);
+    ['L','R'].forEach(function(name,idx){
+      var c=chains[name];
+      c.hp=[biq('highpass',20,0.7071),biq('highpass',20,0.7071)];
+      c.lp=[biq('lowpass',20000,0.7071),biq('lowpass',20000,0.7071)];
+      c.bs=biq('lowshelf',100,null,0);
+      c.ts=biq('highshelf',8000,null,0);
+      c.eq=EQF.map(function(f){return biq('peaking',f,1.41,0);});
+      c.dl=ctx.createDelay(0.1);
+      c.all=c.hp.concat(c.lp).concat([c.bs,c.ts]).concat(c.eq);
+      var chain=c.all.concat([c.dl]);
+      split.connect(chain[0],idx);
+      for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
+      chain[chain.length-1].connect(merge,0,idx);
+    });
+  }
+
   /* ---- grafik kurva respons ---- */
   var NF=140,freqs=new Float32Array(NF),mag=new Float32Array(NF),ph=new Float32Array(NF);
   for(var i=0;i<NF;i++)freqs[i]=20*Math.pow(1000,i/(NF-1));
   function draw(name){
     pending[name]=false;
     var c=chains[name],cv=canv[name];
+    if(!cv||!c.all)return;
     var dpr=window.devicePixelRatio||1;
     var W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
     cv.width=W*dpr;cv.height=H*dpr;
     var g=cv.getContext('2d');g.scale(dpr,dpr);
-    var cs=getComputedStyle(cv.parentNode);
-    var col=cs.getPropertyValue('--c').trim()||'#888';
+    var col=getComputedStyle(cv.parentNode).getPropertyValue('--c').trim()||'#888';
     var mute=getComputedStyle(document.body).getPropertyValue('--mute').trim()||'#888';
     var tot=new Float32Array(NF);
     c.all.forEach(function(n){
@@ -167,7 +172,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
   function redraw(name){
     if(pending[name])return;pending[name]=true;
-    (window.requestAnimationFrame||setTimeout)(function(){draw(name);});
+    (window.requestAnimationFrame||setTimeout)(function(){try{draw(name);}catch(e){}});
   }
 
   /* ---- kontrol ---- */
@@ -232,62 +237,92 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     parent.appendChild(g);return g;
   }
 
-  /* ---- panel per channel ---- */
+  /* ---- mesin audio awal (hanya untuk grafik) ---- */
+  var audioOk=!!AC;
+  if(audioOk){try{ctx=new AC();makeNodes();}catch(e){audioOk=false;say('Web Audio tidak tersedia: '+e.message);}}
+
+  /* ---- panel ---- */
   var host=document.getElementById('chs');
   try{
-  ['L','R'].forEach(function(name,idx){
-    var c=chains[name]={};
-    c.hp=[biq('highpass',20,0.7071),biq('highpass',20,0.7071)];
-    c.lp=[biq('lowpass',20000,0.7071),biq('lowpass',20000,0.7071)];
-    c.eq=EQF.map(function(f){return biq('peaking',f,1.41,0);});
-    c.dl=ctx.createDelay(0.1);
-    c.bs=biq('lowshelf',100,null,0);
-    c.ts=biq('highshelf',8000,null,0);
-    c.all=c.hp.concat(c.lp).concat([c.bs,c.ts]).concat(c.eq);
-    var chain=c.all.concat([c.dl]);
-    split.connect(chain[0],idx);
-    for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
-    chain[chain.length-1].connect(merge,0,idx);
+    ['L','R'].forEach(function(name){
+      var c=chains[name];
+      var d=document.createElement('section');d.className='card ch '+name;
+      d.innerHTML='<header><div class="badge">'+name+'</div><h2>Channel '+(name==='L'?'kiri':'kanan')+'<small>Kurva respons gabungan</small></h2></header>';
+      var cv=document.createElement('canvas');cv.className='curve';d.appendChild(cv);canv[name]=cv;
 
-    var d=document.createElement('section');d.className='card ch '+name;
-    d.innerHTML='<header><div class="badge">'+name+'</div><h2>Channel '+(name==='L'?'kiri':'kanan')+'<small>Kurva respons gabungan</small></h2></header>';
-    var cv=document.createElement('canvas');cv.className='curve';d.appendChild(cv);canv[name]=cv;
+      var gx=group(d,'Crossover');
+      hslider(gx,name+'hp','High-pass',0,1,0,0.001,function(v){return fmtHz(hz(v));},function(v){
+        if(c.hp)c.hp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
+      hslider(gx,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
+        if(c.lp)c.lp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
 
-    var gx=group(d,'Crossover');
-    hslider(gx,name+'hp','High-pass',0,1,0,0.001,function(v){return fmtHz(hz(v));},function(v){
-      c.hp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
-    hslider(gx,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
-      c.lp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
+      var gt=group(d,'Bass dan treble');
+      hslider(gt,name+'bs','Bass (100 Hz ke bawah)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+        if(c.bs)c.bs.gain.value=v;redraw(name);});
+      hslider(gt,name+'ts','Treble (8 kHz ke atas)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+        if(c.ts)c.ts.gain.value=v;redraw(name);});
 
-    var gt=group(d,'Bass dan treble');
-    hslider(gt,name+'bs','Bass (100 Hz ke bawah)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
-      c.bs.gain.value=v;redraw(name);});
-    hslider(gt,name+'ts','Treble (8 kHz ke atas)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
-      c.ts.gain.value=v;redraw(name);});
+      var ge=group(d,'Equalizer 10 band (dB)');
+      var fr=document.createElement('div');fr.className='faders';ge.appendChild(fr);
+      EQF.forEach(function(f,i){
+        fader(fr,name+'eq'+i,f<1000?String(f):(f/1000)+'k',-12,12,0,fmtDb,function(v){
+          if(c.eq)c.eq[i].gain.value=v;redraw(name);});
+      });
 
-    var ge=group(d,'Equalizer 10 band (dB)');
-    var fr=document.createElement('div');fr.className='faders';ge.appendChild(fr);
-    EQF.forEach(function(f,i){
-      fader(fr,name+'eq'+i,f<1000?String(f):(f/1000)+'k',-12,12,0,fmtDb,function(v){
-        c.eq[i].gain.value=v;redraw(name);});
+      var gd=group(d,'Delay');
+      hslider(gd,name+'dl','Delay',0,50,0,0.1,function(v){return v.toFixed(1)+' ms';},function(v){
+        if(c.dl)c.dl.delayTime.value=v/1000;});
+
+      host.appendChild(d);
     });
-
-    var gd=group(d,'Delay');
-    hslider(gd,name+'dl','Delay',0,50,0,0.1,function(v){return v.toFixed(1)+' ms';},function(v){
-      c.dl.delayTime.value=v/1000;});
-
-    host.appendChild(d);
-  });
-  var mc=document.createElement('section');mc.className='card player';
-  var mg=group(mc,'Volume master (limiter aktif di -3 dB agar tidak pecah)');
-  hslider(mg,'master','Volume',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
-    master.gain.value=Math.pow(10,v/20);});
-  host.parentNode.insertBefore(mc,host);
+    var mc=document.createElement('section');mc.className='card player';
+    var mg=group(mc,'Volume master (limiter aktif di -3 dB agar tidak pecah)');
+    hslider(mg,'master','Volume',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+      if(master)master.gain.value=Math.pow(10,v/20);});
+    host.parentNode.insertBefore(mc,host);
   }catch(err){say('gagal menyusun panel efek: '+err.message);}
-
   function redrawAll(){try{draw('L');draw('R');}catch(e){}}
   redrawAll();
   window.addEventListener('resize',redrawAll);
+
+  /* ---- pasang efek hanya jika mesin audio terbukti jalan ---- */
+  function attach(c2){
+    try{if(ctx)ctx.close();}catch(e){}
+    ctx=c2;makeNodes();
+    src=ctx.createMediaElementSource(player);
+    src.connect(split);
+    live=true;
+    for(var k in UI)UI[k].apply();
+    redrawAll();
+    say('efek aktif');
+  }
+  function goLive(){
+    if(live){if(ctx&&ctx.state!=='running')ctx.resume();return;}
+    if(trying||!AC)return;
+    trying=true;
+    var c2,done=false;
+    try{c2=new AC();}catch(e){trying=false;return;}
+    function check(){
+      if(done)return;
+      if(c2.state==='running'){
+        done=true;
+        try{attach(c2);}catch(e){say('gagal memasang efek: '+e.message);}
+      }
+    }
+    var pr=c2.resume?c2.resume():null;
+    if(pr&&pr.then)pr.then(check,function(){});
+    setTimeout(check,300);
+    setTimeout(function(){
+      if(!done){
+        done=true;trying=false;
+        say('efek tidak bisa aktif di browser ini (mesin audio: '+c2.state+'). Lagu tetap diputar tanpa efek.');
+        try{c2.close();}catch(e){}
+      }
+    },1500);
+  }
+  ['click','touchend','pointerup','keydown'].forEach(function(ev){
+    document.addEventListener(ev,goLive,true);
+  });
 
   /* ---- daftar putar ---- */
   var tracks=[],cur=-1,listEl=document.getElementById('list');
@@ -305,7 +340,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   function playAt(i){
     if(i<0||i>=tracks.length)return;
     cur=i;player.src=tracks[i].url;
-    wake();
     var p=player.play();
     if(p&&p.catch)p.catch(function(err){
       say('gagal memutar ('+(err&&err.name?err.name:err)+'). Ketuk tombol play pada pemutar.');
@@ -321,29 +355,28 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     render();
     if(cur<0)playAt(first);
   });
-  player.addEventListener('play',wake);
   player.addEventListener('error',function(){
     say('file tidak bisa dibaca (kode '+(player.error?player.error.code:'?')+'). Coba file mp3 atau wav lain.');
   });
   player.addEventListener('playing',function(){
-    wake();
     setTimeout(function(){
-      say(ctx.state==='running'?'memutar, efek aktif':'suara belum aktif, ketuk tombol play sekali lagi');
+      if(live&&ctx.state==='running')say(safeOn?'memutar, mode aman (tanpa efek)':'memutar, efek aktif');
+      else if(live)say('suara belum aktif, ketuk tombol play sekali lagi');
+      else if(!trying)say('memutar tanpa efek (mesin audio belum siap)');
     },700);
   });
   player.addEventListener('ended',function(){playAt(cur+1);});
   document.getElementById('prev').addEventListener('click',function(){playAt(cur-1);});
   document.getElementById('next').addEventListener('click',function(){playAt(cur+1);});
 
-  var safeOn=false;
   document.getElementById('safe').addEventListener('click',function(){
+    if(!live){say('efek belum aktif, lagu sudah diputar tanpa efek');return;}
     safeOn=!safeOn;
     try{src.disconnect();}catch(e){}
     if(safeOn){src.connect(ctx.destination);}else{src.connect(split);}
     this.textContent=safeOn?'Mode aman aktif (tanpa efek). Ketuk untuk mengaktifkan efek':'Mode aman: efek mati';
     say(safeOn?'mode aman, lagu diputar tanpa efek':'efek aktif kembali');
   });
-
   document.getElementById('reset').addEventListener('click',function(){
     for(var k in UI)UI[k].reset();
   });
