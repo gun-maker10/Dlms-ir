@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pemutar L/R: crossover, EQ, delay</title>
-<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS). Channel kiri dan kanan punya crossover, equalizer 10 band berupa fader vertikal berjajar, dan delay sendiri, lengkap dengan grafik kurva respons frekuensi. Bisa memilih banyak lagu sebagai daftar putar, dan efek berubah langsung saat digeser.">
+<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS). Channel kiri dan kanan punya crossover, equalizer 10 band berupa fader vertikal berjajar, dan delay sendiri, lengkap dengan grafik kurva respons frekuensi. Ada kontrol bass, treble, dan volume master dengan limiter. Bisa memilih banyak lagu sebagai daftar putar, dan efek berubah langsung saat digeser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
@@ -90,6 +90,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   <div class="btns">
     <button id="reset" type="button">Reset semua</button>
     <button id="demo" type="button">Contoh: L bass, R treble</button>
+    <button id="loud" type="button">Jernih dan lantang</button>
   </div>
 </div>
 <script>
@@ -101,7 +102,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   var src=ctx.createMediaElementSource(player);
   var split=ctx.createChannelSplitter(2);
   var merge=ctx.createChannelMerger(2);
-  src.connect(split);merge.connect(ctx.destination);
+  var master=ctx.createGain();
+  var lim=ctx.createDynamicsCompressor();
+  lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;
+  lim.attack.value=0.003;lim.release.value=0.15;
+  src.connect(split);merge.connect(master);master.connect(lim);lim.connect(ctx.destination);
 
   var statusEl=document.getElementById('status');
   function say(t){statusEl.textContent='Status: '+t;}
@@ -231,7 +236,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     c.lp=[biq('lowpass',20000,0.7071),biq('lowpass',20000,0.7071)];
     c.eq=EQF.map(function(f){return biq('peaking',f,1.41,0);});
     c.dl=ctx.createDelay(0.1);
-    c.all=c.hp.concat(c.lp).concat(c.eq);
+    c.bs=biq('lowshelf',100,null,0);
+    c.ts=biq('highshelf',8000,null,0);
+    c.all=c.hp.concat(c.lp).concat([c.bs,c.ts]).concat(c.eq);
     var chain=c.all.concat([c.dl]);
     split.connect(chain[0],idx);
     for(var i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
@@ -247,6 +254,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     hslider(gx,name+'lp','Low-pass',0,1,1,0.001,function(v){return fmtHz(hz(v));},function(v){
       c.lp.forEach(function(n){n.frequency.value=hz(v);});redraw(name);});
 
+    var gt=group(d,'Bass dan treble');
+    hslider(gt,name+'bs','Bass (100 Hz ke bawah)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+      c.bs.gain.value=v;redraw(name);});
+    hslider(gt,name+'ts','Treble (8 kHz ke atas)',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+      c.ts.gain.value=v;redraw(name);});
+
     var ge=group(d,'Equalizer 10 band (dB)');
     var fr=document.createElement('div');fr.className='faders';ge.appendChild(fr);
     EQF.forEach(function(f,i){
@@ -260,6 +273,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
     host.appendChild(d);
   });
+  var mc=document.createElement('section');mc.className='card player';
+  var mg=group(mc,'Volume master (limiter aktif di -3 dB agar tidak pecah)');
+  hslider(mg,'master','Volume',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+    master.gain.value=Math.pow(10,v/20);});
+  host.parentNode.insertBefore(mc,host);
+
   function redrawAll(){draw('L');draw('R');}
   redrawAll();
   window.addEventListener('resize',redrawAll);
@@ -317,6 +336,13 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     function inv(f){return Math.log(f/20)/Math.log(1000);}
     UI.Lhp.set(0);UI.Llp.set(inv(200));
     UI.Rhp.set(inv(2000));UI.Rlp.set(1);
+  });
+  document.getElementById('loud').addEventListener('click',function(){
+    ['L','R'].forEach(function(n){
+      UI[n+'bs'].set(4);UI[n+'ts'].set(5);
+      UI[n+'eq3'].set(-1.5);UI[n+'eq7'].set(2);UI[n+'eq8'].set(2);
+    });
+    UI.master.set(6);
   });
 })();
 </script>
