@@ -83,6 +83,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <audio id="player" controls></audio>
     <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button></div>
     <ul class="list" id="list"></ul>
+    <p class="hint" id="status" role="status">Status: menunggu lagu</p>
     <p class="hint">Pilih satu atau banyak file mp3 atau wav. Lagu pertama langsung diputar. Seret fader atau slider untuk mengubah efek, ketuk dua kali fader untuk mengembalikan ke 0 dB. Pakai headphone untuk membedakan kiri dan kanan.</p>
   </div>
   <div class="chs" id="chs"></div>
@@ -101,6 +102,17 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   var split=ctx.createChannelSplitter(2);
   var merge=ctx.createChannelMerger(2);
   src.connect(split);merge.connect(ctx.destination);
+
+  var statusEl=document.getElementById('status');
+  function say(t){statusEl.textContent='Status: '+t;}
+  function wake(){
+    if(ctx.state==='running')return;
+    var p=ctx.resume();
+    if(p&&p.then)p.then(function(){},function(){});
+  }
+  ['pointerdown','touchstart','touchend','click','keydown'].forEach(function(ev){
+    document.addEventListener(ev,wake,true);
+  });
 
   var chains={},UI={},canv={},pending={};
   function hz(v){return 20*Math.pow(1000,v);}
@@ -268,8 +280,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   function playAt(i){
     if(i<0||i>=tracks.length)return;
     cur=i;player.src=tracks[i].url;
-    if(ctx.state==='suspended')ctx.resume();
-    var p=player.play();if(p&&p.catch)p.catch(function(){});
+    wake();
+    var p=player.play();
+    if(p&&p.catch)p.catch(function(err){
+      say('gagal memutar ('+(err&&err.name?err.name:err)+'). Ketuk tombol play pada pemutar.');
+    });
     render();
   }
   document.getElementById('file').addEventListener('change',function(e){
@@ -281,7 +296,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     render();
     if(cur<0)playAt(first);
   });
-  player.addEventListener('play',function(){if(ctx.state==='suspended')ctx.resume();});
+  player.addEventListener('play',wake);
+  player.addEventListener('error',function(){
+    say('file tidak bisa dibaca (kode '+(player.error?player.error.code:'?')+'). Coba file mp3 atau wav lain.');
+  });
+  player.addEventListener('playing',function(){
+    wake();
+    setTimeout(function(){
+      say(ctx.state==='running'?'memutar, efek aktif':'suara belum aktif, ketuk tombol play sekali lagi');
+    },700);
+  });
   player.addEventListener('ended',function(){playAt(cur+1);});
   document.getElementById('prev').addEventListener('click',function(){playAt(cur-1);});
   document.getElementById('next').addEventListener('click',function(){playAt(cur+1);});
