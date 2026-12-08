@@ -81,7 +81,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   <div class="card player">
     <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
     <audio id="player" controls></audio>
-    <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button></div>
+    <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button><button id="safe" type="button">Mode aman: efek mati</button></div>
     <ul class="list" id="list"></ul>
     <p class="hint" id="status" role="status">Status: menunggu lagu</p>
     <p class="hint">Pilih satu atau banyak file mp3 atau wav. Lagu pertama langsung diputar. Seret fader atau slider untuk mengubah efek, ketuk dua kali fader untuk mengembalikan ke 0 dB. Pakai headphone untuk membedakan kiri dan kanan.</p>
@@ -96,6 +96,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 <script>
 (function(){
   var EQF=[31,62,125,250,500,1000,2000,4000,8000,16000];
+  window.addEventListener('error',function(e){
+    var s=document.getElementById('status');
+    if(s)s.textContent='Status: error JS: '+e.message;
+  });
   var AC=window.AudioContext||window.webkitAudioContext;
   var ctx=new AC();
   var player=document.getElementById('player');
@@ -230,6 +234,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
   /* ---- panel per channel ---- */
   var host=document.getElementById('chs');
+  try{
   ['L','R'].forEach(function(name,idx){
     var c=chains[name]={};
     c.hp=[biq('highpass',20,0.7071),biq('highpass',20,0.7071)];
@@ -278,8 +283,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   hslider(mg,'master','Volume',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
     master.gain.value=Math.pow(10,v/20);});
   host.parentNode.insertBefore(mc,host);
+  }catch(err){say('gagal menyusun panel efek: '+err.message);}
 
-  function redrawAll(){draw('L');draw('R');}
+  function redrawAll(){try{draw('L');draw('R');}catch(e){}}
   redrawAll();
   window.addEventListener('resize',redrawAll);
 
@@ -328,6 +334,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   player.addEventListener('ended',function(){playAt(cur+1);});
   document.getElementById('prev').addEventListener('click',function(){playAt(cur-1);});
   document.getElementById('next').addEventListener('click',function(){playAt(cur+1);});
+
+  var safeOn=false;
+  document.getElementById('safe').addEventListener('click',function(){
+    safeOn=!safeOn;
+    try{src.disconnect();}catch(e){}
+    if(safeOn){src.connect(ctx.destination);}else{src.connect(split);}
+    this.textContent=safeOn?'Mode aman aktif (tanpa efek). Ketuk untuk mengaktifkan efek':'Mode aman: efek mati';
+    say(safeOn?'mode aman, lagu diputar tanpa efek':'efek aktif kembali');
+  });
 
   document.getElementById('reset').addEventListener('click',function(){
     for(var k in UI)UI[k].reset();
