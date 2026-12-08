@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
 <title>DLMS Khaya Audio</title>
-<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS).">
+<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS)">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
@@ -94,17 +94,92 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .bin input,.bin select{display:block;width:100%;margin-top:3px;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .bset{display:flex;flex-wrap:wrap;margin-top:10px}
 .bset button{padding:7px 12px;font-size:.82rem;margin:0 6px 6px 0}
+
+.stabs{display:flex;margin-top:12px;background:var(--panel2);border-radius:12px;padding:3px}
+.stabs button{flex:1;margin:0;border:0;background:transparent;border-radius:10px;padding:9px 6px;font-size:.88rem;color:var(--mute);font-weight:600}
+.stabs button.on{background:var(--c);color:var(--panel)}
+.spane{display:none}.spane.active{display:block}
+.ch.P{--c:var(--ink)}
+.tab.P.on{background:var(--ink)}
+.prow{display:flex;align-items:center;margin-top:6px}
+.pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow button{margin:0 0 0 6px;padding:7px 12px;font-size:.85rem}
+
+/* ===== tampilan: latar gradasi, tombol 3D (tema terang dan gelap) ===== */
+:root[data-theme="light"]{color-scheme:light;
+ --pg1:#bfdcff;--pg2:#e3d6ff;--pg3:#ffdcc4;--glowL:rgba(255,170,60,.45);--glowR:rgba(0,200,180,.35);--stripe:rgba(255,255,255,.30);
+ --card1:#ffffff;--card2:#e6eefb;--cardEdge:#b4c5e6;--cardShadow:rgba(40,60,120,.30);--cardHi:rgba(255,255,255,.95);
+ --well1:#d3dff3;--well2:#e6edfa;--wellSh:rgba(40,60,120,.38);--cvA:#f5f8ff;--cvB:#dfe8f8;
+ --btn1:#ffffff;--btn2:#c9d6ee;--btnEdge:#9fb1d6;--btnBase:#7b8fbb;--btnTxt:#1a2848;--btnTx:rgba(255,255,255,.85);--btnDrop:rgba(40,60,120,.32);--btnHi:rgba(255,255,255,.95);--btnIn:rgba(40,60,120,.38);
+ --groove:#a9b8d8;--grooveSh:rgba(40,60,120,.55);--inBg:#f6f9ff;
+ --onC:#ffffff;--onSh:rgba(0,0,0,.35);--mpOn:#33426b;--mpTx:#ffffff;
+ --panel:#ffffff;--panel2:#e4ecf9;--ink:#15203a;--mute:#4a5876;--line:#b4c5e6;--track:#a9b8d8;--l:#b86a00;--r:#007f73}
+:root[data-theme="dark"]{color-scheme:dark;
+ --pg1:#141c38;--pg2:#0b1020;--pg3:#070b17;--glowL:rgba(255,179,71,.22);--glowR:rgba(61,214,200,.20);--stripe:rgba(255,255,255,.025);
+ --card1:#26304f;--card2:#18203a;--cardEdge:#3a4878;--cardShadow:rgba(0,0,0,.5);--cardHi:rgba(255,255,255,.12);
+ --well1:#10162b;--well2:#161d38;--wellSh:rgba(0,0,0,.6);--cvA:#080d1d;--cvB:#111832;
+ --btn1:#44527f;--btn2:#2a3358;--btnEdge:#5667a0;--btnBase:#0a0f20;--btnTxt:#eef2fb;--btnTx:rgba(0,0,0,.55);--btnDrop:rgba(0,0,0,.45);--btnHi:rgba(255,255,255,.25);--btnIn:rgba(0,0,0,.4);
+ --groove:#070b19;--grooveSh:rgba(0,0,0,.85);--inBg:#0a1022;
+ --onC:#161006;--onSh:rgba(255,255,255,.35);--mpOn:#d3dbf2;--mpTx:#161006;
+ --panel:#1d2640;--panel2:#141b33;--ink:#eef2fb;--mute:#9fabca;--line:#34416c;--track:#080d1c;--l:#ffb347;--r:#3dd6c8}
+html{background:var(--pg3)}
+body{min-height:100vh;background-color:var(--pg3);background-image:
+  repeating-linear-gradient(0deg,var(--stripe) 0,var(--stripe) 1px,transparent 1px,transparent 4px),
+  radial-gradient(700px 420px at 0% 0%,var(--glowL),transparent 65%),
+  radial-gradient(700px 420px at 100% 12%,var(--glowR),transparent 65%),
+  linear-gradient(180deg,var(--pg1) 0%,var(--pg2) 60%,var(--pg3) 100%)}
+h1{text-shadow:0 2px 12px var(--glowR)}
+.card{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--cardEdge);
+  box-shadow:0 12px 26px var(--cardShadow),inset 0 1px 0 var(--cardHi)}
+.grp{background:linear-gradient(180deg,var(--well1),var(--well2));box-shadow:inset 0 3px 8px var(--wellSh),0 1px 0 var(--cardHi)}
+canvas.curve{background:linear-gradient(180deg,var(--cvA),var(--cvB));box-shadow:inset 0 3px 10px var(--wellSh),0 1px 0 var(--cardHi)}
+.badge{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(0,0,0,.2));color:var(--onC);
+  box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+button{background:linear-gradient(180deg,var(--btn1) 0%,var(--btn2) 100%);color:var(--btnTxt);
+  border:1px solid var(--btnEdge);border-bottom-color:var(--btnBase);text-shadow:0 1px 0 var(--btnTx);
+  box-shadow:0 4px 0 var(--btnBase),0 7px 12px var(--btnDrop),inset 0 1px 0 var(--btnHi);
+  transition:transform .06s,box-shadow .06s}
+button:active{transform:translateY(3px);
+  box-shadow:0 1px 0 var(--btnBase),0 2px 4px var(--btnDrop),inset 0 2px 5px var(--btnIn)}
+.list button.on{border-color:var(--r);color:var(--r)}
+.tabs,.stabs{background:linear-gradient(180deg,var(--well1),var(--well2));border:1px solid var(--cardEdge);
+  box-shadow:inset 0 3px 9px var(--wellSh),0 1px 0 var(--cardHi)}
+.tabs{padding:6px}
+.tab,.stabs button{margin:0 3px;border:1px solid var(--btnEdge);border-bottom-color:var(--btnBase);color:var(--mute);
+  background:linear-gradient(180deg,var(--btn1) 0%,var(--btn2) 100%);
+  box-shadow:0 4px 0 var(--btnBase),inset 0 1px 0 var(--btnHi)}
+.tab.on,.stabs button.on{color:var(--onC);text-shadow:0 1px 0 var(--onSh);transform:translateY(3px);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.15));
+  box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35)}
+.tab.L.on{background-color:var(--l);box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35),0 0 18px var(--glowL)}
+.tab.R.on{background-color:var(--r);box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35),0 0 18px var(--glowR)}
+.tab.M.on,.tab.P.on{background-color:var(--mpOn);color:var(--mpTx);text-shadow:none}
+.stabs button.on{background-color:var(--c)}
+.ftrack:before,.brail{background:var(--groove);box-shadow:inset 0 2px 4px var(--grooveSh),0 1px 0 var(--cardHi)}
+.fthumb{background-color:var(--c);border:1px solid rgba(0,0,0,.5);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0) 48%,rgba(0,0,0,.28));
+  box-shadow:0 4px 7px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
+.fthumb:after{content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;margin-top:-1px;background:rgba(0,0,0,.5);border-radius:1px}
+.bth{background-color:var(--c);border:2px solid rgba(0,0,0,.45);
+  background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 58%);
+  box-shadow:0 4px 7px rgba(0,0,0,.45)}
+input[type=range]::-webkit-slider-runnable-track{background:var(--groove);box-shadow:inset 0 2px 4px var(--grooveSh),0 1px 0 var(--cardHi)}
+input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px solid rgba(0,0,0,.45);
+  background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 58%);
+  box-shadow:0 4px 7px rgba(0,0,0,.45)}
+.bin input,.bin select{background:var(--inBg);box-shadow:inset 0 2px 6px var(--wellSh);border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Pemutar L/R: crossover, equalizer, delay</h1>
   <div class="card player">
-    <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
+    <input type="file" id="file" accept="audio/*" multiple>
     <audio id="player" controls></audio>
-    <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button><button id="safe" type="button">Mode aman: efek mati</button><button id="native" type="button">Mode native: tanpa mesin efek</button></div>
+    <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button><button id="safe" type="button">Mode aman: efek mati</button><button id="native" type="button">Mode native: tanpa mesin efek</button><button id="theme" type="button">Tema</button></div>
     <ul class="list" id="list"></ul>
     <p class="hint" id="status" role="status">Status: menunggu lagu</p>
+    <p class="hint">Untuk memilih banyak lagu sekaligus, tekan lama satu lagu di pemilih berkas, lalu ketuk lagu lain. Memilih lagi akan menambah ke daftar. Lagu pertama langsung diputar. Seret fader atau slider untuk mengubah efek, ketuk dua kali fader untuk mengembalikan ke 0 dB. Pakai headphone untuk membedakan kiri dan kanan.</p>
   </div>
   <div class="chs" id="chs"></div>
   <div class="btns">
@@ -130,9 +205,27 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   });
   if(nativeMode)say('mode native: lagu diputar langsung oleh pemutar sistem, tanpa efek');
   window.addEventListener('error',function(e){say('error JS: '+e.message);});
+  var theme='light',themeBtn=document.getElementById('theme');
+  try{theme=localStorage.getItem('dlmsTheme')==='dark'?'dark':'light';}catch(e){}
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',theme);
+    themeBtn.textContent=theme==='light'?'Tema terang':'Tema gelap';
+    redrawAll();
+  }
+  themeBtn.addEventListener('click',function(){
+    theme=theme==='light'?'dark':'light';
+    try{localStorage.setItem('dlmsTheme',theme);}catch(e){}
+    applyTheme();
+  });
 
-  var ctx=null,src=null,split,merge,master,lim,live=false,trying=false,safeOn=false;
-  var chains={L:{},R:{}},UI={},BANDS={},canv={},pending={};
+  var ctx=null,src=null,split,merge,master,lim,inMono,inputMode='mono',live=false,trying=false,safeOn=false;
+  var chains={L:{},R:{}},UI={},BANDS={},canv={},pending={},saveTimer=null;
+  function getState(){var o={};for(var k in UI){if(UI[k].get)o[k]=UI[k].get();}return o;}
+  function applyState(o){if(!o)return;for(var k in o){if(UI[k]&&UI[k].set)UI[k].set(o[k]);}}
+  function saveLast(){try{localStorage.setItem('dlmsLast',JSON.stringify(getState()));}catch(e){}}
+  function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveLast,400);}
+  function loadStore(){try{return JSON.parse(localStorage.getItem('dlmsPresets')||'{}')||{};}catch(e){return {};}}
+  function saveStore(o){try{localStorage.setItem('dlmsPresets',JSON.stringify(o));return true;}catch(e){return false;}}
   function fmtHz(f){return f>=1000?(Math.round(f/10)/100)+' kHz':Math.round(f)+' Hz';}
   function fmtDb(v){return (v>0?'+':'')+(Math.round(v*10)/10);}
   function biq(type,f,q,g){
@@ -144,6 +237,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   function makeNodes(){
     var nyq=ctx.sampleRate/2*0.98;
     split=ctx.createChannelSplitter(2);
+    inMono=ctx.createGain();
+    inMono.channelCount=1;inMono.channelCountMode='explicit';inMono.channelInterpretation='speakers';
     merge=ctx.createChannelMerger(2);
     master=ctx.createGain();
     lim=ctx.createDynamicsCompressor();
@@ -161,8 +256,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       c.all=c.hp.concat(c.lp).concat([c.bs,c.ts]).concat(c.eq);
       var chain=c.all.concat([c.dl]);
       split.connect(chain[0],idx);
+      inMono.connect(chain[0]);
       for(i=0;i<chain.length-1;i++)chain[i].connect(chain[i+1]);
-      chain[chain.length-1].connect(merge,0,idx);
+      c.bal=ctx.createGain();
+      chain[chain.length-1].connect(c.bal);
+      c.bal.connect(merge,0,idx);
     });
   }
 
@@ -240,10 +338,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     var s=document.createElement('input');
     s.type='range';s.min=min;s.max=max;s.step=step;s.value=val;
     s.setAttribute('aria-label',label);
-    function upd(){o.textContent=fmt(parseFloat(s.value));onchg(parseFloat(s.value));}
+    function upd(){o.textContent=fmt(parseFloat(s.value));onchg(parseFloat(s.value));scheduleSave();}
     s.addEventListener('input',upd);
     parent.appendChild(row);parent.appendChild(s);
-    UI[id]={reset:function(){s.value=val;upd();},apply:upd,set:function(x){s.value=x;upd();}};
+    UI[id]={reset:function(){s.value=val;upd();},apply:upd,set:function(x){s.value=x;upd();},get:function(){return parseFloat(s.value);}};
     o.textContent=fmt(val);
   }
   function fader(parent,id,label,min,max,val,fmt,onchg){
@@ -266,7 +364,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       if(x>=0){fill.style.bottom='50%';fill.style.height=((p-.5)*100)+'%';}
       else{fill.style.bottom=(p*100)+'%';fill.style.height=((.5-p)*100)+'%';}
       o.textContent=fmt(x);tr.setAttribute('aria-valuenow',x);
-      if(fire)onchg(x);
+      if(fire){onchg(x);scheduleSave();}
     }
     function fromEv(e){
       var r=tr.getBoundingClientRect();
@@ -284,7 +382,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       if(k==='ArrowUp'||k==='ArrowRight'){set(v+.5,true);e.preventDefault();}
       if(k==='ArrowDown'||k==='ArrowLeft'){set(v-.5,true);e.preventDefault();}
     });
-    UI[id]={reset:function(){set(val,true);},apply:function(){set(v,true);},set:function(x){set(x,true);}};
+    UI[id]={reset:function(){set(val,true);},apply:function(){set(v,true);},set:function(x){set(x,true);},get:function(){return v;}};
     set(val,false);
   }
   function group(parent,title){
@@ -340,7 +438,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
           c.lp[i].frequency.value=(i<n&&hi<19999)?hi:nyq;
         }
       }
-      c.lo=lo;c.hi=hi;render();redraw(name);
+      c.lo=lo;c.hi=hi;render();redraw(name);scheduleSave();
     }
     function setRange(a,b,which){
       a=Math.max(20,Math.min(20000,a));b=Math.max(20,Math.min(20000,b));
@@ -368,7 +466,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     UI[name+'band']={
       reset:function(){slope=24;sel.value='24';setRange(20,20000);},
       apply:push,
-      set:function(){}
+      get:function(){return {lo:lo,hi:hi,slope:slope};},
+      set:function(o){
+        if(!o)return;
+        slope=o.slope||24;sel.value=String(slope);
+        setRange(o.lo||20,o.hi||20000);
+      }
     };
     BANDS[name]={setRange:function(a,b){setRange(a,b);}};
     render();
@@ -390,33 +493,101 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       var gx=group(d,'Crossover band-pass (rentang yang diloloskan)');
       band(gx,name);
 
-      var gt=group(d,'Bass dan treble');
+      var st=el('div','stabs'),p1=el('div','spane active'),p2=el('div','spane');
+      var sb1=el('button',null,'Bass, treble, delay'),sb2=el('button',null,'Equalizer');
+      sb1.type='button';sb2.type='button';sb1.className='on';
+      sb1.addEventListener('click',function(){p1.classList.add('active');p2.classList.remove('active');sb1.className='on';sb2.className='';});
+      sb2.addEventListener('click',function(){p2.classList.add('active');p1.classList.remove('active');sb2.className='on';sb1.className='';});
+      st.appendChild(sb1);st.appendChild(sb2);d.appendChild(st);d.appendChild(p1);d.appendChild(p2);
+      var gt=group(p1,'Bass dan treble');
       hslider(gt,name+'bs','Bass (120 Hz ke bawah)',-18,18,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
         if(c.bs)c.bs.gain.value=v;redraw(name);});
       hslider(gt,name+'ts','Treble (6 kHz ke atas)',-18,18,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
         if(c.ts)c.ts.gain.value=v;redraw(name);});
 
-      var ge=group(d,'Equalizer 10 band (dB)');
+      var ge=group(p2,'Equalizer 10 band (dB)');
       var fr=document.createElement('div');fr.className='faders';ge.appendChild(fr);
       EQF.forEach(function(f,i){
         fader(fr,name+'eq'+i,f<1000?String(f):(f/1000)+'k',-18,18,0,fmtDb,function(v){
           if(c.eq)c.eq[i].gain.value=v;redraw(name);});
       });
 
-      var gd=group(d,'Delay');
+      var gd=group(p1,'Delay');
       hslider(gd,name+'dl','Delay',0,50,0,0.1,function(v){return v.toFixed(1)+' ms';},function(v){
         if(c.dl)c.dl.delayTime.value=v/1000;});
 
       host.appendChild(d);
     });
     var mc=document.createElement('section');mc.className='card ch M';
-    mc.innerHTML='<header><div class="badge">M</div><h2>Master<small>Volume akhir dan limiter</small></h2></header>';
+    mc.innerHTML='<header><div class="badge">M</div><h2>Master<small>Volume, balance, dan limiter. Sumber selalu mono (L+R).</small></h2></header>';
     var mg=group(mc,'Volume master (limiter aktif di -3 dB agar tidak pecah)');
     hslider(mg,'master','Volume',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
       if(master)master.gain.value=Math.pow(10,v/20);});
+    var gb=group(mc,'Balance kiri dan kanan (untuk mendengarkan satu sisi)');
+    hslider(gb,'balance','Balance',-100,100,0,5,function(v){return v===0?'Tengah':(v<0?'Kiri '+(-v)+'%':'Kanan '+v+'%');},function(v){
+      var l=chains.L.bal,r=chains.R.bal;
+      if(l)l.gain.value=v>0?1-v/100:1;
+      if(r)r.gain.value=v<0?1+v/100:1;
+    });
+    var bb=el('div','bset');
+    [['Kiri saja',-100],['Tengah',0],['Kanan saja',100]].forEach(function(p){
+      var b=el('button',null,p[0]);b.type='button';
+      b.addEventListener('click',function(){UI.balance.set(p[1]);});
+      bb.appendChild(b);
+    });
+    gb.appendChild(bb);
     host.appendChild(mc);
+
+    var FIELD='display:block;width:100%;margin:6px 0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)';
+    var pc=document.createElement('section');pc.className='card ch P';
+    pc.innerHTML='<header><div class="badge">P</div><h2>Preset<small>Tersimpan di HP ini, tetap ada setelah aplikasi ditutup</small></h2></header>';
+    var pmsg=el('p','hint','Pengaturan terakhir otomatis tersimpan dan dipulihkan saat aplikasi dibuka lagi.');
+    var gs=group(pc,'Simpan pengaturan saat ini');
+    var nameIn=el('input');nameIn.type='text';nameIn.placeholder='Nama preset, misalnya Sub 50-120';nameIn.style.cssText=FIELD;
+    var saveBtn=el('button',null,'Simpan preset');saveBtn.type='button';
+    gs.appendChild(nameIn);gs.appendChild(saveBtn);gs.appendChild(pmsg);
+    var gl=group(pc,'Preset tersimpan');var listP=el('div');gl.appendChild(listP);
+    var renderPresets=function(){
+      listP.innerHTML='';
+      var store=loadStore(),names=Object.keys(store);
+      if(!names.length){listP.appendChild(el('p','hint','Belum ada preset.'));return;}
+      names.forEach(function(n){
+        var row=el('div','prow');
+        row.appendChild(el('span','pname',n));
+        var lb=el('button',null,'Muat'),db=el('button',null,'Hapus');lb.type='button';db.type='button';
+        lb.addEventListener('click',function(){applyState(loadStore()[n]);pmsg.textContent='Preset dimuat: '+n;});
+        db.addEventListener('click',function(){var t=loadStore();delete t[n];saveStore(t);renderPresets();pmsg.textContent='Preset dihapus: '+n;});
+        row.appendChild(lb);row.appendChild(db);listP.appendChild(row);
+      });
+    };
+    saveBtn.addEventListener('click',function(){
+      var n=nameIn.value.replace(/^\s+|\s+$/g,'');
+      if(!n){pmsg.textContent='Isi nama preset dulu.';return;}
+      var t=loadStore();t[n]=getState();
+      if(saveStore(t)){pmsg.textContent='Tersimpan: '+n;nameIn.value='';renderPresets();}
+      else pmsg.textContent='Gagal menyimpan. Penyimpanan aplikasi mungkin dinonaktifkan.';
+    });
+    renderPresets();
+    var gc=group(pc,'Cadangkan atau pindahkan');
+    var ta=el('textarea');ta.rows=5;ta.style.cssText=FIELD+';resize:vertical';
+    ta.placeholder='Tekan Ekspor.';
+    var exBtn=el('button',null,'Ekspor'),imBtn=el('button',null,'Impor');exBtn.type='button';imBtn.type='button';
+    exBtn.addEventListener('click',function(){
+      ta.value=JSON.stringify({presets:loadStore(),last:getState()});
+      pmsg.textContent='Isi sudah diekspor. Pilih semua teks di kotak lalu salin.';
+    });
+    imBtn.addEventListener('click',function(){
+      try{
+        var o=JSON.parse(ta.value);
+        if(o.presets){var t=loadStore();for(var k in o.presets)t[k]=o.presets[k];saveStore(t);renderPresets();}
+        if(o.last)applyState(o.last);
+        pmsg.textContent='Impor berhasil.';
+      }catch(e){pmsg.textContent='Impor gagal: teks bukan cadangan yang valid.';}
+    });
+    gc.appendChild(ta);gc.appendChild(exBtn);gc.appendChild(imBtn);
     var tabs=document.createElement('div');tabs.className='tabs';tabs.setAttribute('role','tablist');
-    var panels={L:host.children[0],R:host.children[1],M:mc};
+    host.appendChild(pc);
+    var panels={L:host.children[0],R:host.children[1],M:mc,P:pc};
     var tbtn={};
     function show(k){
       for(var n in panels){
@@ -424,9 +595,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
         tbtn[n].classList.toggle('on',n===k);
         tbtn[n].setAttribute('aria-selected',n===k?'true':'false');
       }
-      if(k!=='M')redraw(k);
+      if(k==='L'||k==='R')redraw(k);
     }
-    [['L','Channel L'],['R','Channel R'],['M','Master']].forEach(function(t){
+    [['L','Ch L'],['R','Ch R'],['M','Master'],['P','Preset']].forEach(function(t){
       var b=document.createElement('button');b.type='button';b.className='tab '+t[0];
       b.textContent=t[1];b.setAttribute('role','tab');
       b.addEventListener('click',function(){show(t[0]);});
@@ -435,16 +606,23 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     host.parentNode.insertBefore(tabs,host);
     show('L');
   }catch(err){say('gagal menyusun panel efek: '+err.message);}
+  try{var lastSt=JSON.parse(localStorage.getItem('dlmsLast')||'null');if(lastSt)applyState(lastSt);}catch(e){}
   function redrawAll(){try{draw('L');draw('R');}catch(e){}}
   redrawAll();
   window.addEventListener('resize',redrawAll);
+  applyTheme();
 
   /* ---- pasang efek hanya jika mesin audio terbukti jalan ---- */
+  function route(){
+    if(!src)return;
+    try{src.disconnect();}catch(e){}
+    src.connect(inMono);
+  }
   function attach(c2){
     try{if(ctx)ctx.close();}catch(e){}
     ctx=c2;makeNodes();
     src=ctx.createMediaElementSource(player);
-    src.connect(split);
+    route();
     live=true;
     for(var k in UI)UI[k].apply();
     redrawAll();
@@ -532,7 +710,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     if(!live){say('efek belum aktif, lagu sudah diputar tanpa efek');return;}
     safeOn=!safeOn;
     try{src.disconnect();}catch(e){}
-    if(safeOn){src.connect(ctx.destination);}else{src.connect(split);}
+    if(safeOn){src.connect(ctx.destination);}else{route();}
     this.textContent=safeOn?'Mode aman aktif (tanpa efek). Ketuk untuk mengaktifkan efek':'Mode aman: efek mati';
     say(safeOn?'mode aman, lagu diputar tanpa efek':'efek aktif kembali');
   });
