@@ -139,7 +139,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
 </head>
 <body>
 <div class="wrap">
-  <h1>DLMS Khaya Audio</h1>
+  <h1>DLMS Khaya Audio <small style="font-size:.6em;color:var(--mute);font-weight:400">v3-ringan</small></h1>
   <div class="card player">
     <input type="file" id="file" accept="audio/*" multiple>
     <audio id="player" controls></audio>
@@ -750,7 +750,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
   });
   player.addEventListener('playing',function(){
     setTimeout(function(){
-      if(live&&ctx.state==='running')say(safeOn?'memutar, mode aman (tanpa efek)':'memutar, efek aktif');
+      if(live&&ctx.state==='running')say(safeOn?'memutar, mode aman (tanpa efek)':'memutar, efek aktif ('+ctx.sampleRate+' Hz, latensi '+(Math.round((ctx.baseLatency||0)*1000))+' ms)');
       else if(live)say('suara belum aktif, ketuk tombol play sekali lagi');
       else if(nativeMode)say('memutar native (tanpa mesin efek)');
       else if(!trying)say('memutar tanpa efek (mesin audio belum siap)');
