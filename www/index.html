@@ -3,109 +3,88 @@
 <head>
 <meta charset="utf-8">
 <title>DLMS Khaya Audio</title>
-<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS)">
+<meta name="claude:search" content="Pemutar audio di browser dengan panel pengolah suara bergaya digital loudspeaker management system (DLMS), lengkap dengan indikator clip">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{
-  --bg:#e8ebf0;--panel:#ffffff;--panel2:#f0f2f6;--ink:#182030;--mute:#586376;--line:#d4d9e2;
-  --l:#b86a00;--r:#00857a;--track:#cbd1db;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0f1218;--panel:#181d26;--panel2:#212836;--ink:#e8ecf4;--mute:#8d98ab;--line:#2a3242;
-    --l:#ffb347;--r:#3dd6c8;--track:#333c4d;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0f1218;--panel:#181d26;--panel2:#212836;--ink:#e8ecf4;--mute:#8d98ab;--line:#2a3242;
-  --l:#ffb347;--r:#3dd6c8;--track:#333c4d;
-}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.35}
+body{margin:0;color:var(--ink);font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.35}
 .wrap{max-width:960px;margin:0 auto;padding:14px}
 h1{font-size:1.3rem;margin:2px 0 12px;font-weight:700;letter-spacing:.2px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card{border-radius:16px;padding:14px}
 .player{margin-bottom:14px}
 .player input[type=file]{width:100%;margin-bottom:10px;color:var(--ink)}
 audio{width:100%}
 .bar{display:flex;flex-wrap:wrap;margin-top:10px}
-button{font:inherit;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
-  padding:10px 16px;border-radius:999px;margin:0 8px 8px 0;cursor:pointer}
-button:active{transform:scale(.97)}
+button{font:inherit;padding:10px 16px;border-radius:999px;margin:0 8px 8px 0;cursor:pointer}
 button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:3px solid var(--r);outline-offset:2px}
 .list{list-style:none;margin:6px 0 0;padding:0;max-height:200px;overflow-y:auto}
-.list button{display:block;width:100%;text-align:left;border-radius:10px;margin:0 0 4px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list button.on{border-color:var(--r);color:var(--r);font-weight:600}
+.list button{display:block;width:100%;text-align:left;border-radius:10px;margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button.on{font-weight:600}
 .hint{color:var(--mute);font-size:.85rem;margin:8px 0 0}
 .chs{margin:0}
 .ch{display:none;margin:0;--c:var(--l)}
 .ch.active{display:block}
-.ch.M{--c:var(--ink)}
+.ch.M,.ch.P{--c:var(--ink)}
 .ch.R{--c:var(--r)}
 .ch header{display:flex;align-items:center;margin-bottom:10px}
-.badge{width:40px;height:40px;border-radius:12px;background:var(--c);color:var(--panel);
-  font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center;margin-right:12px}
+.badge{width:40px;height:40px;border-radius:12px;background:var(--c);font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center;margin-right:12px}
 .ch h2{margin:0;font-size:1.05rem}
 .ch h2 small{display:block;color:var(--mute);font-weight:400;font-size:.8rem}
-canvas.curve{width:100%;height:130px;display:block;background:var(--panel2);border-radius:12px;margin-bottom:6px}
-.grp{background:var(--panel2);border-radius:12px;padding:10px 12px;margin-top:10px}
+canvas.curve{width:100%;height:130px;display:block;border-radius:12px;margin-bottom:6px}
+.grp{border-radius:12px;padding:10px 12px;margin-top:10px}
 .grp h3{margin:0 0 4px;font-size:.9rem;color:var(--mute);font-weight:600}
 .row{display:flex;justify-content:space-between;font-size:.88rem;margin-top:6px}
 .row output{color:var(--c);font-weight:600;font-variant-numeric:tabular-nums}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
-  background:var(--c);border:4px solid var(--panel2);margin-top:-9px}
-input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
-input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c);border:4px solid var(--panel2)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;margin-top:-9px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--groove)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c);border:2px solid rgba(0,0,0,.45)}
 .faders{display:flex;justify-content:space-between}
 .fd{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
 .fd output{font-size:.62rem;color:var(--c);font-weight:600;font-variant-numeric:tabular-nums;height:18px}
 .ftrack{position:relative;width:100%;max-width:44px;height:160px;margin:4px 0;touch-action:none;cursor:pointer;border-radius:10px}
-.ftrack:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--track);border-radius:3px}
+.ftrack:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;border-radius:3px}
 .fmid{position:absolute;left:6px;right:6px;top:50%;height:2px;margin-top:-1px;background:var(--mute);opacity:.6}
 .ffill{position:absolute;left:50%;width:6px;margin-left:-3px;background:var(--c);border-radius:3px}
-.fthumb{position:absolute;left:1px;right:1px;height:22px;border-radius:7px;
-  background:var(--c);border:3px solid var(--panel2)}
+.fthumb{position:absolute;left:1px;right:1px;height:22px;border-radius:7px}
 .flab{font-size:.66rem;color:var(--mute)}
 .btns{margin-top:14px}
-.tabs{display:flex;margin:0 0 10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
-.tab{flex:1;margin:0;border:0;background:transparent;border-radius:999px;padding:11px 6px;font-weight:600;color:var(--mute)}
-.tab.on{color:var(--panel)}
-.tab.L.on{background:var(--l)}
-.tab.R.on{background:var(--r)}
-.tab.M.on{background:var(--ink)}
-
+.tabs{display:flex;margin:0 0 10px;border-radius:999px;padding:6px}
+.tab{flex:1;margin:0 3px;border-radius:999px;padding:11px 6px;font-weight:600}
 .band{margin-top:2px}
 .btrack{position:relative;height:46px;touch-action:none;cursor:pointer}
 .binner{position:absolute;left:16px;right:16px;top:0;bottom:0}
-.brail{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:var(--track)}
+.brail{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px}
 .bfill{position:absolute;top:20px;height:6px;background:var(--c);border-radius:3px}
-.bth{position:absolute;top:9px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--c);border:4px solid var(--panel2)}
+.bth{position:absolute;top:9px;width:28px;height:28px;margin-left:-14px;border-radius:50%}
 .bin{display:flex;margin-top:4px}
 .bin label{flex:1;font-size:.8rem;color:var(--mute)}
 .bin label+label{margin-left:10px}
-.bin input,.bin select{display:block;width:100%;margin-top:3px;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.bin input,.bin select{display:block;width:100%;margin-top:3px;font:inherit;padding:9px 10px;border-radius:10px;color:var(--ink)}
 .bset{display:flex;flex-wrap:wrap;margin-top:10px}
 .bset button{padding:7px 12px;font-size:.82rem;margin:0 6px 6px 0}
-
-.stabs{display:flex;margin-top:12px;background:var(--panel2);border-radius:12px;padding:3px}
-.stabs button{flex:1;margin:0;border:0;background:transparent;border-radius:10px;padding:9px 6px;font-size:.88rem;color:var(--mute);font-weight:600}
-.stabs button.on{background:var(--c);color:var(--panel)}
+.stabs{display:flex;margin-top:12px;border-radius:12px;padding:3px}
+.stabs button{flex:1;margin:0 3px;border-radius:10px;padding:9px 6px;font-size:.88rem;font-weight:600}
 .spane{display:none}.spane.active{display:block}
-.ch.P{--c:var(--ink)}
-.tab.P.on{background:var(--ink)}
 .prow{display:flex;align-items:center;margin-top:6px}
 .pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow button{margin:0 0 0 6px;padding:7px 12px;font-size:.85rem}
 
-/* ===== tampilan: latar gradasi, tombol 3D (tema terang dan gelap) ===== */
+/* ===== indikator level dan clip ===== */
+.meter{display:flex;align-items:center;margin-top:8px}
+.lamp{flex:none;min-width:92px;text-align:center;font-weight:800;font-size:.8rem;letter-spacing:.5px;padding:7px 10px;border-radius:8px;border:1px solid var(--cardEdge);color:var(--mute);background:var(--well2);box-shadow:inset 0 2px 5px var(--wellSh);cursor:pointer;user-select:none}
+.lamp.warn{background:#ffb300;color:#241a00;border-color:#b37d00}
+.lamp.clip{background:#ff2d2d;color:#fff;border-color:#8c0000;box-shadow:0 0 14px #ff2d2d,inset 0 1px 0 rgba(255,255,255,.4);animation:blink .35s steps(2) infinite}
+@keyframes blink{50%{filter:brightness(1.35)}}
+.mbar{flex:1;height:12px;margin:0 10px;border-radius:6px;background:var(--groove);box-shadow:inset 0 2px 4px var(--grooveSh);position:relative;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#27c46b 0%,#27c46b 70%,#ffb300 85%,#ff2d2d 100%);background-size:var(--mw,300px) 100%;transition:width .05s linear}
+.mbar b{position:absolute;top:0;bottom:0;left:80%;width:2px;background:rgba(255,255,255,.55)}
+.mdb{flex:none;min-width:64px;text-align:right;font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums}
+
+/* ===== tampilan: latar gradasi, tombol 3D ===== */
 :root[data-theme="light"]{color-scheme:light;
  --pg1:#bfdcff;--pg2:#e3d6ff;--pg3:#ffdcc4;--glowL:rgba(255,170,60,.45);--glowR:rgba(0,200,180,.35);--stripe:rgba(255,255,255,.30);
  --card1:#ffffff;--card2:#e6eefb;--cardEdge:#b4c5e6;--cardShadow:rgba(40,60,120,.30);--cardHi:rgba(255,255,255,.95);
@@ -129,28 +108,20 @@ body{min-height:100vh;background-color:var(--pg3);background-image:
   radial-gradient(700px 420px at 100% 12%,var(--glowR),transparent 65%),
   linear-gradient(180deg,var(--pg1) 0%,var(--pg2) 60%,var(--pg3) 100%)}
 h1{text-shadow:0 2px 12px var(--glowR)}
-.card{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--cardEdge);
-  box-shadow:0 12px 26px var(--cardShadow),inset 0 1px 0 var(--cardHi)}
+.card{background:linear-gradient(180deg,var(--card1),var(--card2));border:1px solid var(--cardEdge);box-shadow:0 12px 26px var(--cardShadow),inset 0 1px 0 var(--cardHi)}
 .grp{background:linear-gradient(180deg,var(--well1),var(--well2));box-shadow:inset 0 3px 8px var(--wellSh),0 1px 0 var(--cardHi)}
 canvas.curve{background:linear-gradient(180deg,var(--cvA),var(--cvB));box-shadow:inset 0 3px 10px var(--wellSh),0 1px 0 var(--cardHi)}
-.badge{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(0,0,0,.2));color:var(--onC);
-  box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+.badge{background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(0,0,0,.2));color:var(--onC);box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45)}
 button{background:linear-gradient(180deg,var(--btn1) 0%,var(--btn2) 100%);color:var(--btnTxt);
   border:1px solid var(--btnEdge);border-bottom-color:var(--btnBase);text-shadow:0 1px 0 var(--btnTx);
-  box-shadow:0 4px 0 var(--btnBase),0 7px 12px var(--btnDrop),inset 0 1px 0 var(--btnHi);
-  transition:transform .06s,box-shadow .06s}
-button:active{transform:translateY(3px);
-  box-shadow:0 1px 0 var(--btnBase),0 2px 4px var(--btnDrop),inset 0 2px 5px var(--btnIn)}
+  box-shadow:0 4px 0 var(--btnBase),0 7px 12px var(--btnDrop),inset 0 1px 0 var(--btnHi);transition:transform .06s,box-shadow .06s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--btnBase),0 2px 4px var(--btnDrop),inset 0 2px 5px var(--btnIn)}
 .list button.on{border-color:var(--r);color:var(--r)}
-.tabs,.stabs{background:linear-gradient(180deg,var(--well1),var(--well2));border:1px solid var(--cardEdge);
-  box-shadow:inset 0 3px 9px var(--wellSh),0 1px 0 var(--cardHi)}
-.tabs{padding:6px}
-.tab,.stabs button{margin:0 3px;border:1px solid var(--btnEdge);border-bottom-color:var(--btnBase);color:var(--mute);
-  background:linear-gradient(180deg,var(--btn1) 0%,var(--btn2) 100%);
-  box-shadow:0 4px 0 var(--btnBase),inset 0 1px 0 var(--btnHi)}
+.tabs,.stabs{background:linear-gradient(180deg,var(--well1),var(--well2));border:1px solid var(--cardEdge);box-shadow:inset 0 3px 9px var(--wellSh),0 1px 0 var(--cardHi)}
+.tab,.stabs button{border:1px solid var(--btnEdge);border-bottom-color:var(--btnBase);color:var(--mute);
+  background:linear-gradient(180deg,var(--btn1) 0%,var(--btn2) 100%);box-shadow:0 4px 0 var(--btnBase),inset 0 1px 0 var(--btnHi)}
 .tab.on,.stabs button.on{color:var(--onC);text-shadow:0 1px 0 var(--onSh);transform:translateY(3px);
-  background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.15));
-  box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35)}
+  background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(0,0,0,.15));box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35)}
 .tab.L.on{background-color:var(--l);box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35),0 0 18px var(--glowL)}
 .tab.R.on{background-color:var(--r);box-shadow:0 1px 0 var(--btnBase),inset 0 2px 5px rgba(0,0,0,.35),0 0 18px var(--glowR)}
 .tab.M.on,.tab.P.on{background-color:var(--mpOn);color:var(--mpTx);text-shadow:none}
@@ -160,13 +131,9 @@ button:active{transform:translateY(3px);
   background-image:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0) 48%,rgba(0,0,0,.28));
   box-shadow:0 4px 7px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55)}
 .fthumb:after{content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;margin-top:-1px;background:rgba(0,0,0,.5);border-radius:1px}
-.bth{background-color:var(--c);border:2px solid rgba(0,0,0,.45);
-  background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 58%);
-  box-shadow:0 4px 7px rgba(0,0,0,.45)}
+.bth{background-color:var(--c);border:2px solid rgba(0,0,0,.45);background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 58%);box-shadow:0 4px 7px rgba(0,0,0,.45)}
 input[type=range]::-webkit-slider-runnable-track{background:var(--groove);box-shadow:inset 0 2px 4px var(--grooveSh),0 1px 0 var(--cardHi)}
-input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px solid rgba(0,0,0,.45);
-  background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 58%);
-  box-shadow:0 4px 7px rgba(0,0,0,.45)}
+input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px solid rgba(0,0,0,.45);background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7),rgba(255,255,255,0) 58%);box-shadow:0 4px 7px rgba(0,0,0,.45)}
 .bin input,.bin select{background:var(--inBg);box-shadow:inset 0 2px 6px var(--wellSh);border:1px solid var(--line)}
 </style>
 </head>
@@ -176,9 +143,10 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
   <div class="card player">
     <input type="file" id="file" accept="audio/*" multiple>
     <audio id="player" controls></audio>
+    <div class="meter"><span class="lamp" id="lamp" role="button" tabindex="0" title="Ketuk untuk reset penghitung clip">CLIP 0</span><div class="mbar" id="mbar"><i id="mfill"></i><b></b></div><span class="mdb" id="mdb">-∞ dB</span></div>
     <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button><button id="safe" type="button">Mode aman: efek mati</button><button id="native" type="button">Mode native: tanpa mesin efek</button><button id="theme" type="button">Tema</button></div>
     <ul class="list" id="list"></ul>
-    <p class="hint" id="status" role="status">Status: menunggu lagu</p> 
+    <p class="hint" id="status" role="status">Status: menunggu lagu</p>
   </div>
   <div class="chs" id="chs"></div>
   <div class="btns">
@@ -217,7 +185,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     applyTheme();
   });
 
-  var ctx=null,src=null,split,merge,master,lim,inMono,inputMode='mono',live=false,trying=false,safeOn=false;
+  var ctx=null,src=null,split,merge,master,head,shaper,an,abuf,inMono,live=false,trying=false,safeOn=false;
   var chains={L:{},R:{}},UI={},BANDS={},canv={},pending={},saveTimer=null;
   function getState(){var o={};for(var k in UI){if(UI[k].get)o[k]=UI[k].get();}return o;}
   function applyState(o){if(!o)return;for(var k in o){if(UI[k]&&UI[k].set)UI[k].set(o[k]);}}
@@ -231,23 +199,39 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     var n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;
     if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
   }
+  /* stage crossover: aktif sebagai LP/HP, atau 'bypass' = peaking 0 dB (benar-benar datar) */
+  function setStage(n,type,f){
+    if(type==='bypass'){n.type='peaking';n.Q.value=1;n.gain.value=0;n.frequency.value=1000;}
+    else{n.type=type;n.frequency.value=f;n.Q.value=-3.0103;}
+  }
+  /* soft clipper: linear sampai 0.8, lalu melengkung halus ke 1.0 */
+  function softCurve(){
+    var n=4096,c=new Float32Array(n);
+    for(var i=0;i<n;i++){
+      var x=i*2/(n-1)-1,a=Math.abs(x);
+      c[i]=a<0.8?x:(x<0?-1:1)*(0.8+0.2*Math.tanh((a-0.8)/0.2));
+    }
+    return c;
+  }
 
   /* ---- rantai efek ---- */
   function makeNodes(){
-    var nyq=ctx.sampleRate/2*0.98;
     split=ctx.createChannelSplitter(2);
     inMono=ctx.createGain();
     inMono.channelCount=1;inMono.channelCountMode='explicit';inMono.channelInterpretation='speakers';
     merge=ctx.createChannelMerger(2);
+    head=ctx.createGain();            /* headroom otomatis mengikuti kurva EQ */
     master=ctx.createGain();
-    lim=ctx.createDynamicsCompressor();
-    lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;
-    lim.attack.value=0.003;lim.release.value=0.15;
-    merge.connect(master);master.connect(lim);lim.connect(ctx.destination);
+    an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0;
+    abuf=new Float32Array(an.fftSize);
+    shaper=ctx.createWaveShaper();shaper.curve=softCurve();shaper.oversample='4x';
+    merge.connect(head);head.connect(master);
+    master.connect(an);               /* meter membaca sinyal SEBELUM soft clipper */
+    master.connect(shaper);shaper.connect(ctx.destination);
     ['L','R'].forEach(function(name,idx){
       var c=chains[name],i;
       c.hp=[];c.lp=[];
-      for(i=0;i<4;i++){c.hp.push(biq('highpass',1,-3.0103));c.lp.push(biq('lowpass',nyq,-3.0103));}
+      for(i=0;i<4;i++){c.hp.push(biq('peaking',1000,1,0));c.lp.push(biq('peaking',1000,1,0));}
       c.bs=biq('lowshelf',120,null,0);
       c.ts=biq('highshelf',6000,null,0);
       c.eq=EQF.map(function(f){return biq('peaking',f,1.41,0);});
@@ -306,15 +290,13 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
       g.fillText(t,Math.min(W-4,Math.max(3,FX(f))),H-4);
     });
     g.textAlign='left';
-    [[0,'0 dB'],[-12,'-12 dB'],[-24,'-24 dB'],[-48,'-48 dB']].forEach(function(a){
-      g.fillText(a[1],3,Y(a[0])-3);
-    });
+    [[0,'0 dB'],[-12,'-12 dB'],[-24,'-24 dB'],[-48,'-48 dB']].forEach(function(a){g.fillText(a[1],3,Y(a[0])-3);});
     g.globalAlpha=1;g.fillStyle=col;g.strokeStyle=col;g.font='bold 11px sans-serif';g.lineWidth=1.5;
     if(g.setLineDash)g.setLineDash([4,3]);
     function mark(f,isLo){
       var x=Math.round(FX(f))+.5;
       g.beginPath();g.moveTo(x,0);g.lineTo(x,H-16);g.stroke();
-      var t=fmtHz(f),left=isLo?x>W-70:x<W-70;
+      var t=fmtHz(f);
       if(isLo){g.textAlign=x>60?'right':'left';g.fillText(t,x>60?x-4:x+4,12);}
       else{g.textAlign=x<W-60?'left':'right';g.fillText(t,x<W-60?x+4:x-4,12);}
     }
@@ -323,9 +305,66 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     if(g.setLineDash)g.setLineDash([]);
     g.textAlign='left';
   }
+  /* headroom otomatis: turunkan gain sesuai puncak kurva gabungan (boost EQ) */
+  var hrPending=false;
+  function updateHeadroom(){
+    if(hrPending)return;hrPending=true;
+    (window.requestAnimationFrame||setTimeout)(function(){
+      hrPending=false;
+      if(!ctx||!head)return;
+      var peak=0;
+      ['L','R'].forEach(function(n){
+        var c=chains[n];if(!c.all)return;
+        var tot=new Float32Array(NF);
+        c.all.forEach(function(nd){
+          nd.getFrequencyResponse(freqs,mag,ph);
+          for(var i=0;i<NF;i++)tot[i]+=20*Math.log(mag[i]||1e-6)/Math.LN10;
+        });
+        for(var i=0;i<NF;i++)if(tot[i]>peak)peak=tot[i];
+      });
+      head.gain.setTargetAtTime(Math.pow(10,-peak*0.9/20),ctx.currentTime,0.05);
+    });
+  }
   function redraw(name){
+    updateHeadroom();
     if(pending[name])return;pending[name]=true;
     (window.requestAnimationFrame||setTimeout)(function(){try{draw(name);}catch(e){}});
+  }
+
+  /* ---- meter level dan lampu clip ---- */
+  var lamp=document.getElementById('lamp'),mfill=document.getElementById('mfill'),mdb=document.getElementById('mdb'),mbar=document.getElementById('mbar');
+  var clipCount=0,clipUntil=0,warnUntil=0,pk=0,meterOn=false;
+  function lampState(s){
+    var t='CLIP '+clipCount;
+    if(lamp.className!=='lamp'+(s?' '+s:''))lamp.className='lamp'+(s?' '+s:'');
+    if(lamp.textContent!==t)lamp.textContent=t;
+  }
+  function resetClip(){clipCount=0;clipUntil=0;warnUntil=0;lampState('');}
+  lamp.addEventListener('click',resetClip);
+  lamp.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){resetClip();e.preventDefault();}});
+  function meter(){
+    (window.requestAnimationFrame||setTimeout)(meter,window.requestAnimationFrame?undefined:33);
+    if(!live||safeOn||!an||!ctx||ctx.state!=='running'||player.paused){
+      pk*=0.85;mfill.style.width=Math.max(0,(20*Math.log(pk||1e-6)/Math.LN10+60)/60*100)+'%';
+      if(!live||safeOn){mdb.textContent=safeOn?'aman':'-∞ dB';}
+      lampState(performance.now()<clipUntil?'clip':'');return;
+    }
+    an.getFloatTimeDomainData(abuf);
+    var p=0,i,a;
+    for(i=0;i<abuf.length;i++){a=abuf[i];if(a<0)a=-a;if(a>p)p=a;}
+    var now=performance.now();
+    if(p>=0.999){if(now>clipUntil)clipCount++;clipUntil=now+1500;}
+    else if(p>=0.8)warnUntil=now+600;
+    pk=Math.max(p,pk*0.9);
+    var db=20*Math.log(pk||1e-6)/Math.LN10;
+    mfill.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+    mdb.textContent=(db<-59?'-∞':db.toFixed(1))+' dB';
+    lampState(now<clipUntil?'clip':(now<warnUntil?'warn':''));
+  }
+  function startMeter(){
+    if(meterOn)return;meterOn=true;
+    mfill.style.setProperty('--mw',(mbar.clientWidth||300)+'px');
+    meter();
   }
 
   /* ---- kontrol ---- */
@@ -431,10 +470,10 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     }
     function push(){
       if(c.hp){
-        var n=slope/12,nyq=ctx.sampleRate/2*0.98;
+        var n=slope/12,nyq=ctx.sampleRate/2;
         for(var i=0;i<4;i++){
-          c.hp[i].frequency.value=(i<n&&lo>20.5)?lo:1;
-          c.lp[i].frequency.value=(i<n&&hi<19999)?hi:nyq;
+          if(i<n&&lo>20.5)setStage(c.hp[i],'highpass',Math.min(lo,nyq*0.99));else setStage(c.hp[i],'bypass');
+          if(i<n&&hi<19999)setStage(c.lp[i],'lowpass',Math.min(hi,nyq*0.99));else setStage(c.lp[i],'bypass');
         }
       }
       c.lo=lo;c.hi=hi;render();redraw(name);scheduleSave();
@@ -518,9 +557,9 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
       host.appendChild(d);
     });
     var mc=document.createElement('section');mc.className='card ch M';
-    mc.innerHTML='<header><div class="badge">M</div><h2>Master<small>Volume, balance, dan limiter. Sumber selalu mono (L+R).</small></h2></header>';
-    var mg=group(mc,'Volume master (limiter aktif di -3 dB agar tidak pecah)');
-    hslider(mg,'master','Volume',-12,12,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
+    mc.innerHTML='<header><div class="badge">M</div><h2>Master<small>Volume, balance, headroom otomatis, dan soft limiter. Sumber selalu mono (L+R).</small></h2></header>';
+    var mg=group(mc,'Volume master (lampu CLIP di atas menyala jika puncak sinyal mencapai 0 dBFS)');
+    hslider(mg,'master','Volume',-12,6,0,0.5,function(v){return fmtDb(v)+' dB';},function(v){
       if(master)master.gain.value=Math.pow(10,v/20);});
     var gb=group(mc,'Balance kiri dan kanan (untuk mendengarkan satu sisi)');
     hslider(gb,'balance','Balance',-100,100,0,5,function(v){return v===0?'Tengah':(v<0?'Kiri '+(-v)+'%':'Kanan '+v+'%');},function(v){
@@ -610,6 +649,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
   redrawAll();
   window.addEventListener('resize',redrawAll);
   applyTheme();
+  startMeter();
 
   /* ---- pasang efek hanya jika mesin audio terbukti jalan ---- */
   function route(){
@@ -721,10 +761,10 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
   });
   document.getElementById('loud').addEventListener('click',function(){
     ['L','R'].forEach(function(n){
-      UI[n+'bs'].set(6);UI[n+'ts'].set(6);
-      UI[n+'eq3'].set(-2);UI[n+'eq7'].set(3);UI[n+'eq8'].set(3);
+      UI[n+'bs'].set(4);UI[n+'ts'].set(3);
+      UI[n+'eq3'].set(-2);UI[n+'eq7'].set(2);UI[n+'eq8'].set(2);
     });
-    UI.master.set(6);
+    UI.master.set(0);
   });
 })();
 </script>
