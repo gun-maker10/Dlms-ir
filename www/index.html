@@ -137,10 +137,10 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
 </head>
 <body>
 <div class="wrap">
-  <h1>DLMS Khaya Audio <small style="font-size:.6em;color:var(--mute);font-weight:400">v3-stabil</small></h1>
+  <h1>DLMS Khaya Audio <small style="font-size:.6em;color:var(--mute);font-weight:400">v4-full</small></h1>
   <div class="card player">
     <input type="file" id="file" accept="audio/*" multiple>
-    <audio id="player" controls playsinline></audio>
+    <audio id="player" controls playsinline preload="auto"></audio>
     <div class="meter"><span class="lamp" id="lamp" role="button" tabindex="0" title="Ketuk untuk reset penghitung clip">CLIP 0</span><div class="mbar" id="mbar"><i id="mfill"></i><b></b></div><span class="mdb" id="mdb">-∞ dB</span></div>
     <div class="bar"><button id="prev" type="button">Sebelumnya</button><button id="next" type="button">Berikutnya</button><button id="safe" type="button">Mode aman: efek mati</button><button id="native" type="button">Mode native: tanpa mesin efek</button><button id="theme" type="button">Tema</button></div>
     <ul class="list" id="list"></ul>
@@ -160,6 +160,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
   var player=document.getElementById('player');
   var statusEl=document.getElementById('status');
   function say(t){statusEl.textContent='Status: '+t;}
+
   var nativeMode=false;
   try{nativeMode=localStorage.getItem('dlmsNative')==='1';}catch(e){}
   var nb=document.getElementById('native');
@@ -169,7 +170,9 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     location.reload();
   });
   if(nativeMode)say('mode native: lagu diputar langsung oleh pemutar sistem, tanpa efek');
+
   window.addEventListener('error',function(e){say('error JS: '+e.message);});
+
   var theme='light',themeBtn=document.getElementById('theme');
   try{theme=localStorage.getItem('dlmsTheme')==='dark'?'dark':'light';}catch(e){}
   function applyTheme(){
@@ -183,8 +186,10 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     applyTheme();
   });
 
-  var ctx=null,src=null,merge,master,head,shaper,an,abuf,inMono,live=false,safeOn=false;
+  var ctx=null,src=null,merge=null,master=null,head=null,shaper=null,an=null,abuf=null,inMono=null;
+  var live=false,safeOn=false,dspReady=false;
   var chains={L:{},R:{}},UI={},BANDS={},canv={},pending={},saveTimer=null;
+
   function getState(){var o={};for(var k in UI){if(UI[k].get)o[k]=UI[k].get();}return o;}
   function applyState(o){if(!o)return;for(var k in o){if(UI[k]&&UI[k].set)UI[k].set(o[k]);}}
   function saveLast(){try{localStorage.setItem('dlmsLast',JSON.stringify(getState()));}catch(e){}}
@@ -193,10 +198,12 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
   function saveStore(o){try{localStorage.setItem('dlmsPresets',JSON.stringify(o));return true;}catch(e){return false;}}
   function fmtHz(f){return f>=1000?(Math.round(f/10)/100)+' kHz':Math.round(f)+' Hz';}
   function fmtDb(v){return (v>0?'+':'')+(Math.round(v*10)/10);}
+
   function biq(type,f,q,g){
     var n=ctx.createBiquadFilter();n.type=type;n.frequency.value=f;
     if(q!=null)n.Q.value=q;if(g!=null)n.gain.value=g;return n;
   }
+
   function setStage(n,type,f){
     if(type==='bypass'){
       n.type='peaking';n.Q.value=1;n.gain.value=0;n.frequency.value=1000;
@@ -207,6 +214,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
       n.Q.value=-3.0103;
     }
   }
+
   function softCurve(){
     var n=2048,c=new Float32Array(n);
     for(var i=0;i<n;i++){
@@ -226,6 +234,7 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     c.hp.concat(c.lp,[c.bs,c.ts],c.eq,[c.dl]).forEach(function(n){try{n.disconnect();}catch(e){}});
     for(i=0;i<act.length-1;i++)act[i].connect(act[i+1]);
   }
+
   function makeNodes(){
     inMono=ctx.createGain();
     inMono.channelCount=1;inMono.channelCountMode='explicit';inMono.channelInterpretation='speakers';
@@ -254,12 +263,14 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
       c.bal.connect(merge,0,idx);
       wire(name);
     });
+    dspReady=true;
   }
 
   /* ---- grafik kurva respons ---- */
   var NF=110,freqs=new Float32Array(NF),mag=new Float32Array(NF),ph=new Float32Array(NF);
   for(var q=0;q<NF;q++)freqs[q]=20*Math.pow(1000,q/(NF-1));
   var FL=[20,50,100,200,500,1000,2000,5000,10000,20000];
+
   function draw(name){
     pending[name]=false;
     var c=chains[name],cv=canv[name];
@@ -529,15 +540,20 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     render();
   }
 
-  /* ---- buat satu AudioContext saja ---- */
+  /* ---- buat AudioContext & nodes hanya saat gestur user pertama (bukan saat halaman baru dibuka) ---- */
   var audioOk=!!AC&&!nativeMode;
-  if(audioOk){
+  function initAudioGraph(){
+    if(!audioOk||dspReady)return dspReady;
     try{
-      ctx=new AC();
+      if(!ctx)ctx=new AC();
       makeNodes();
+      for(var k in UI)UI[k].apply();
+      redrawAll();
+      return true;
     }catch(e){
       audioOk=false;
       say('Web Audio tidak tersedia: '+e.message);
+      return false;
     }
   }
 
@@ -666,25 +682,24 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     host.parentNode.insertBefore(tabs,host);
     show('L');
   }catch(err){say('gagal menyusun panel efek: '+err.message);}
+
   try{var lastSt=JSON.parse(localStorage.getItem('dlmsLast')||'null');if(lastSt)applyState(lastSt);}catch(e){}
   function redrawAll(){try{draw('L');draw('R');}catch(e){}}
-  redrawAll();
   window.addEventListener('resize',redrawAll);
   applyTheme();
   startMeter();
 
-  /* ---- sambungkan elemen audio sekali saja ke AudioContext yang sudah ada ---- */
+  /* ---- sambungkan elemen audio ke AudioContext ---- */
   function route(){
-    if(!src)return;
+    if(!src||!ctx)return;
     try{src.disconnect();}catch(e){}
     if(safeOn)src.connect(ctx.destination);
     else src.connect(inMono);
   }
+
   function ensureLive(){
-    if(nativeMode||!audioOk||!ctx)return;
-    if(ctx.state==='suspended'){
-      ctx.resume().catch(function(){});
-    }
+    if(nativeMode||!audioOk)return;
+    if(!initAudioGraph())return;
     if(!live){
       try{
         src=ctx.createMediaElementSource(player);
@@ -696,13 +711,19 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
         say('gagal menyambungkan efek: '+e.message);
       }
     }
+    if(ctx&&ctx.state!=='running'&&ctx.resume){
+      ctx.resume().catch(function(){});
+    }
   }
-  ['pointerdown','keydown'].forEach(function(ev){
+
+  ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
     document.addEventListener(ev,ensureLive,true);
   });
 
-  /* ---- daftar putar ---- */
+  /* ---- daftar putar & pemutaran aman untuk Chrome Android ---- */
   var tracks=[],cur=-1,listEl=document.getElementById('list');
+  var pendingPlayTimer=null;
+
   function render(){
     listEl.innerHTML='';
     tracks.forEach(function(t,i){
@@ -714,16 +735,36 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
       li.appendChild(b);listEl.appendChild(li);
     });
   }
+
   function playAt(i){
     if(i<0||i>=tracks.length)return;
-    ensureLive();
-    cur=i;player.src=tracks[i].url;
-    var p=player.play();
-    if(p&&p.catch)p.catch(function(err){
-      say('gagal memutar ('+(err&&err.name?err.name:err)+'). Ketuk tombol play pada pemutar.');
-    });
+    clearTimeout(pendingPlayTimer);
+    cur=i;
     render();
+    ensureLive();
+    player.pause();
+    player.src=tracks[i].url;
+    player.load();
+    say('memuat: '+tracks[i].name);
+
+    var started=false;
+    function go(){
+      if(started)return;
+      started=true;
+      clearTimeout(pendingPlayTimer);
+      player.removeEventListener('canplay',go);
+      ensureLive();
+      var p=player.play();
+      if(p&&p.catch){
+        p.catch(function(err){
+          say('ketuk tombol play pada pemutar ('+(err&&err.name?err.name:err)+')');
+        });
+      }
+    }
+    player.addEventListener('canplay',go,{once:true});
+    pendingPlayTimer=setTimeout(go,250);
   }
+
   document.getElementById('file').addEventListener('change',function(e){
     var fs=e.target.files;if(!fs||!fs.length)return;
     var first=tracks.length;
@@ -733,19 +774,61 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     render();
     if(cur<0)playAt(first);
   });
-  player.addEventListener('play',ensureLive);
+
+  player.addEventListener('play',function(){
+    ensureLive();
+    say('menyiapkan audio...');
+  });
+
   player.addEventListener('error',function(){
     say('file tidak bisa dibaca (kode '+(player.error?player.error.code:'?')+'). Coba file mp3 atau wav lain.');
   });
+
   player.addEventListener('playing',function(){
     ensureLive();
-    setTimeout(function(){
-      if(live&&ctx.state==='running')say(safeOn?'memutar, mode aman (tanpa efek)':'memutar, efek aktif ('+ctx.sampleRate+' Hz)');
-      else if(live)say('suara belum aktif, ketuk tombol play sekali lagi');
-      else if(nativeMode)say('memutar native (tanpa mesin efek)');
-      else say('memutar tanpa efek (mesin audio belum siap)');
-    },300);
+    var tries=0;
+    function checkRun(){
+      tries++;
+      if(!live){
+        say(nativeMode?'memutar native (tanpa mesin efek)':'memutar tanpa efek (mesin audio belum aktif)');
+        return;
+      }
+      if(ctx&&ctx.state==='running'){
+        say(safeOn?'memutar, mode aman (tanpa efek)':'memutar, efek aktif ('+ctx.sampleRate+' Hz)');
+        return;
+      }
+      if(ctx&&ctx.resume&&tries<=8){
+        ctx.resume().catch(function(){});
+        setTimeout(checkRun,150);
+        return;
+      }
+      say('suara belum aktif (status: '+(ctx?ctx.state:'?')+'), ketuk tombol play sekali lagi');
+    }
+    checkRun();
   });
+
+  /* Watchdog: jika pemutar sudah tekan play tapi waktu macet di 0:00 karena decoder/AudioContext tertahan */
+  var stallWatch=null;
+  player.addEventListener('waiting',function(){
+    if(!player.paused)say('menunggu buffer audio...');
+  });
+  player.addEventListener('timeupdate',function(){
+    if(player.currentTime>0.05&&stallWatch){
+      clearTimeout(stallWatch);stallWatch=null;
+    }
+  });
+  player.addEventListener('play',function(){
+    clearTimeout(stallWatch);
+    stallWatch=setTimeout(function(){
+      if(!player.paused&&player.currentTime<0.05){
+        ensureLive();
+        if(ctx&&ctx.state==='suspended')ctx.resume().catch(function(){});
+        var t=player.currentTime;
+        try{player.currentTime=t;}catch(e){}
+      }
+    },900);
+  });
+
   player.addEventListener('ended',function(){playAt(cur+1);});
   document.getElementById('prev').addEventListener('click',function(){playAt(cur-1);});
   document.getElementById('next').addEventListener('click',function(){playAt(cur+1);});
@@ -758,12 +841,15 @@ input[type=range]::-webkit-slider-thumb{background-color:var(--c);border:2px sol
     this.textContent=safeOn?'Mode aman aktif (tanpa efek). Ketuk untuk mengaktifkan efek':'Mode aman: efek mati';
     say(safeOn?'mode aman, lagu diputar tanpa efek':'efek aktif kembali');
   });
+
   document.getElementById('reset').addEventListener('click',function(){
     for(var k in UI)UI[k].reset();
   });
+
   document.getElementById('demo').addEventListener('click',function(){
     BANDS.L.setRange(20,200);BANDS.R.setRange(2000,20000);
   });
+
   document.getElementById('loud').addEventListener('click',function(){
     ['L','R'].forEach(function(n){
       UI[n+'bs'].set(4);UI[n+'ts'].set(3);
